@@ -169,6 +169,7 @@ public class StudyActivity extends SubActivity {
         final Word w = q.word;
         page.addView(Ui.text(this, "문제 " + (idx + 1) + " / " + qs.size() + "   ·   맞힌 문제 " + right + "개", 13, true, Ui.SUB));
         Ui.bar(page, 100 * idx / qs.size(), Ui.ACCENT);
+        if (answered) { renderFeedback(page, q); return; }     // 정답과 [다음 문제]가 한 화면에 보이도록 질문 상자는 접는다
 
         // ── 질문 상자 ──
         LinearLayout qb = Ui.box(page, "질문", Ui.DANGER);
@@ -184,8 +185,6 @@ public class StudyActivity extends SubActivity {
         lr.setGravity(Gravity.CENTER);
         lr.addView(Ui.chip(this, "🔊 듣기", false, () -> listen(q)));
         qb.addView(lr, Ui.below(this, 10));
-
-        if (answered) { renderFeedback(page, q); return; }
 
         // ── 답 상자 ──
         LinearLayout ab = Ui.box(page, "답", Ui.ACCENT);
@@ -262,13 +261,14 @@ public class StudyActivity extends SubActivity {
         });
         LinearLayout tools = Ui.line(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
-        tools.addView(letter, new LinearLayout.LayoutParams(0, Ui.dp(this, 122), 1f));
+        float fs = Math.max(1f, getResources().getConfiguration().fontScale);      // 글자를 크게 쓰는 휴대폰에서는 편지도 그만큼 키운다
+        tools.addView(letter, new LinearLayout.LayoutParams(0, (int) (Ui.dp(this, 122) * fs), 1f));
         tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)), Ui.after(this, 10));
         ab.addView(tools, Ui.below(this, 12));
     }
 
     private void renderFeedback(LinearLayout page, Quiz.Q q) {
-        Word w = q.word;
+        final Word w = q.word;
         LinearLayout fb = Ui.box(page, lastRight ? "정답" : "오답", lastRight ? Ui.GOOD : Ui.DANGER);
         if (lastRight) {
             Ui.say(fb, R.drawable.face_naeun_happy, d.heroName(), "정답!", Ui.GOOD);
@@ -280,6 +280,10 @@ public class StudyActivity extends SubActivity {
         }
         fb.addView(Ui.big(this, w.en, 30, lastRight ? Ui.GOOD : Ui.DANGER), Ui.below(this, 12));
         fb.addView(Ui.big(this, w.ko, 20, Ui.INK), Ui.below(this, 6));
+        LinearLayout lr = Ui.line(this);
+        lr.setGravity(Gravity.CENTER);
+        lr.addView(Ui.chip(this, "🔊 다시 듣기", false, () -> speaker.say(w.en, null)));
+        fb.addView(lr, Ui.below(this, 10));
         Ui.button(page, idx + 1 >= qs.size() ? "결과 보기" : "다음 문제", lastRight ? Ui.BTN_GOOD : Ui.BTN_PRIMARY, this::next);
     }
 

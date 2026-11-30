@@ -379,7 +379,7 @@ public class IntroActivity extends Activity {
                 return 4800;
             case 3:
                 // 우는 장면: 누가 데려갔는지도 모른 채 전단지를 들고 울고 있다
-                caption.setText("돌아와 보니 쪼꼬가 없다…\n" + josa(kid, "은", "는") + " 영문도 모른 채 울면서 쪼꼬를 찾아다녔다.");
+                caption.setText("돌아와 보니 쪼꼬가 없다…\n" + josa(kid, "은", "는") + " 영문도 모른 채 울기만 했다.");
                 photo.setAlpha(1f);
                 photo.animate().scaleX(1.06f).scaleY(1.06f).setStartDelay(0).setDuration(6000).start();
                 return 6000;
@@ -388,7 +388,7 @@ public class IntroActivity extends Activity {
                 put(hero, 0.20f);
                 above(bang, hero, 0.20f, "!", 1500);
                 dropLetter(0.66f, 0.20f, 200);
-                later(1700, () -> dropCard("쪼꼬는 우리가 데리고 있다!\n우리가 내는 문제를 맞히면\n우리 위치 단서를 하나씩 주마.\n단서 " + Data.CLUES + "개를 모으면\n우리를 찾을 수 있을 거다.\n— 괴도 가족", 0.66f, 0));
+                later(1700, () -> dropCard("쪼꼬는 우리가 데리고 있다!\n우리 문제를 맞히면\n위치 단서를 하나씩 주마.\n단서 " + Data.CLUES + "개를 모으면\n우리를 찾을 수 있을 거다.\n— 괴도 가족", 0.66f, 0));
                 return 7500;
             case 5:
                 caption.setText(josa(kid, "은", "는") + " 눈물을 닦았다.\n\"탐정이 되어 쪼꼬를 찾겠어!\"");
@@ -397,7 +397,7 @@ public class IntroActivity extends Activity {
                 above(bubble, heroHappy, 0.5f, "탐정이 되어 찾겠어!", 300);
                 return 5000;
             default:
-                caption.setText(d.heroName() + " 탄생!\n단어장 문제를 " + Quiz.PASS + "% 이상 맞혀\n괴도의 위치 단서를 모으자. 단서 " + Data.CLUES + "개면 괴도를 찾을 수 있다!");
+                caption.setText(d.heroName() + " 탄생!\n" + Quiz.PASS + "% 이상 맞혀 괴도의 위치 단서를 모으자.\n단서 " + Data.CLUES + "개면 괴도를 찾을 수 있다!");
                 put(hero, 0.5f);
                 bob(hero, 8, 420, 0);
                 above(bubble, hero, 0.5f, "쪼꼬야, 기다려!", 300);
@@ -466,10 +466,10 @@ public class IntroActivity extends Activity {
                 dropCard("🔎 괴도의 위치 단서", 0.48f, 500);
                 return 4200;
             default:
-                caption.setText(d.heroName() + "이 단서를 살펴보았다.\n\"어? 이건 이미 받았던 단서잖아. 이건 필요 없어!\"");
+                caption.setText(d.heroName() + ": \"어? 이건 이미 받았던 단서잖아.\n이건 필요 없어!\"");
                 put(hero, 0.34f);
                 dropCard("🔎 이미 가지고 있는 단서", 0.66f, 0);
-                above(bubble, hero, 0.34f, "이미 받았던 단서야!", 900);
+                above(bubble, hero, 0.34f, "어? 이건…", 900);
                 return 0;
         }
     }
@@ -497,7 +497,7 @@ public class IntroActivity extends Activity {
                 above(bang, thief, 0.36f, "?!", 1900);
                 return 5600;
             default:
-                caption.setText("괴도아빠: \"여기까지 찾아오다니! 마지막 대결이다.\n" + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면 쪼꼬를 돌려주마!\"");
+                caption.setText("괴도아빠: \"여기까지 찾아오다니!\n마지막 대결이다. " + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면\n쪼꼬를 돌려주마!\"");
                 put(hero, 0.10f);
                 put(thief, 0.36f);
                 put(sis, 0.55f);
@@ -545,7 +545,7 @@ public class IntroActivity extends Activity {
                 });
                 return 5600;
             default:
-                caption.setText(d.heroName() + "이 괴도 가족을 무찌르고 쪼꼬를 되찾았다!\n사건 해결! 정말 잘했어요.");
+                caption.setText(d.heroName() + "이 괴도 가족을 무찌르고\n쪼꼬를 되찾았다! 사건 해결!");
                 put(heroHappy, 0.38f);
                 put(dog, 0.62f);
                 bob(heroHappy, 10, 360, 0);
