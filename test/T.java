@@ -93,6 +93,12 @@ public class T {
         // 실제 글자 인식(ML Kit)이 시험 그림에서 돌려준 덩어리들 그대로
         eq("ocr photo-like", "measure=측정하다, 재다|deliver=배달하다|harbor=항구|protect=보호하다, 지키다|empty=비어 있는|repair=수리하다, 고치다|season=계절|", show(Lines.fromBoxes(load("boxes_photo_like.txt"))));
         eq("ocr textbook", "garden=정원, 뜰|bridge=다리|borrow=빌리다|quiet=조용한|neighbor=이웃, 이웃 사람|weekend=주말|", show(Lines.fromBoxes(load("boxes_textbook.txt"))));
+        // 실제 인식기가 준 기울기·꼭짓점이 든 자료 (시험 그림 ocr_test3, ocr_test4 를 가상 휴대폰에서 읽은 것)
+        eq("ocr photo-like (with line geometry)", "measure=측정하다, 재다|deliver=배달하다|harbor=항구|protect=보호하다, 지키다|empty=비어 있는|repair=수리하다, 고치다|season=계절|", show(Lines.fromBoxes(load("boxes_photo_like_geo.txt"))));
+        eq("ocr tilted 5.5 degrees", "feeling=느낌, 기분|kindness=친절, 다정함|pleased=기쁜, 만족한|Worried=걱정하는|excited=신이 난, 들뜬|cheer up=기운을 내다, 격려하다|give up=포기하다|", show(Lines.fromBoxes(load("boxes_tilted.txt"))));
+        eq("tilted related", "feeling:feel=느끼다|kindness:|pleased:pleasure=기쁨|Worried:|excited:excitement=흥분|cheer up:|give up:|", rels(Lines.fromBoxes(load("boxes_tilted.txt"))));
+        eq("photo-like geo related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:be empty of=이 없다|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like_geo.txt"))));
+        eq("name-first translation is not a related word", 0, Lines.related("Tom은 학교에 갔다").size());
         // 기울여 찍은 사진: 줄의 기울기를 알면 반듯한 사진과 같은 결과가 나와야 한다
         String straightA = show(Lines.fromBoxes(load("boxes_photo_like.txt"))), straightB = show(Lines.fromBoxes(load("boxes_textbook.txt")));
         for (double deg : new double[] {-7, -4, -2, 2, 4, 7}) {
@@ -118,8 +124,8 @@ public class T {
         List<Word> dw = Lines.fromBoxes(der);
         eq("derived line is not the meaning", "satisfied=만족한|excited=신이 난, 들뜬|", show(dw));
         eq("related words", "satisfaction=만족|satisfactory=만족스러운", dw.get(0).rel); eq("related words 2", "excitement=흥분", dw.get(1).rel);
-        eq("textbook related", "garden:|bridge:|borrow:|quiet:|neighbor:next-door neighbor=옆집 사람|weekend:|", rels(Lines.fromBoxes(load("boxes_textbook.txt"))));
-        eq("photo-like related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like.txt"))));
+        eq("textbook related", "garden:|bridge:cross a bridge=다리를 건너다|borrow:|quiet:|neighbor:next-door neighbor=옆집 사람|weekend:|", rels(Lines.fromBoxes(load("boxes_textbook.txt"))));
+        eq("photo-like related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:be empty of=이 없다|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like.txt"))));
         // 정확한 답과, 함께 실린 낱말
         Word sat = dw.get(0);
         eq("loose answer ok", true, Judge.meaning(sat.ko, Arrays.asList("만족"))); eq("but not exact", false, Judge.exact(sat.ko, "만족")); eq("exact", true, Judge.exact(sat.ko, "만족한"));

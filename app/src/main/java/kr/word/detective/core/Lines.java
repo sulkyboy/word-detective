@@ -181,7 +181,7 @@ public final class Lines {
             int i = 0;
             while (i < row.size()) {        // 번호 앞의 짧은 잡티(체크 칸)는 건너뛴다
                 String t = row.get(i).text.trim();
-                if (t.matches(".*[0-9].*") || hasLatin(t) || t.length() > 3) break;
+                if (t.matches(".*[0-9].*") || t.length() > 3 || (hasLatin(t) && t.length() > 2)) break;     // 'D'·'ㅁ'·'그' 같은 한두 글자는 잡티
                 i++;
             }
             if (i >= row.size()) continue;
@@ -234,11 +234,11 @@ public final class Lines {
      * 파생어 줄("⊕ satisfaction ⓝ 만족  satisfactory ⓐ 만족스러운")에서 낱말–뜻 짝들을 떼어 낸다. 그런 줄이 아니면 빈 목록.
      * 예문(영어 낱말이 여럿이고 한글이 없음)과 해석(한글이 먼저)은 걸리지 않는다.
      */
-    static List<Word> related(String raw) {
+    public static List<Word> related(String raw) {
         List<Word> out = new ArrayList<Word>();
         String t = raw.trim();
         int[] hw = headWord(t);
-        if (hw == null || hw[0] > 3 || firstHangul(t) < 0 || sentence(t)) return out;
+        if (hw == null || hw[0] > 3 || firstHangul(t) < 0) return out;
         List<String> keep = lastLines;
         List<String> one = new ArrayList<String>();
         one.add(t.substring(hw[0]).replaceFirst("^[A-Za-z0-9]\\s+(?=[A-Za-z]{2,})", ""));      // ⊕ 가 'O'·'e' 한 글자로 읽힌 것
@@ -248,7 +248,8 @@ public final class Lines {
             // 뜻이 세 낱말을 넘거나, 이름 뒤에 '○○은/는/이/가' 가 오면 낱말 뜻이 아니라 문장이다 (이름으로 시작하는 해석: "Miller 선장은 겨울마다 …")
             String[] kw = w.ko.split(" ");
             if (w.ko.isEmpty() || w.en.split(" ").length > 3 || kw.length > 3) continue;
-            if (Character.isUpperCase(w.en.charAt(0)) && kw.length >= 2 && kw[0].matches(".+[은는이가]$")) continue;
+            if (Character.isUpperCase(w.en.charAt(0)) && kw.length >= 2 && kw[0].matches(".*[은는이가]$")) continue;
+            w.en = w.en.replaceAll("\\s+[A-Za-z]$", "");      // 품사 표시(ⓥ)가 'O' 같은 한 글자로 읽혀 붙은 것
             if (w.en.matches(".*[a-z][A-Z].*")) w.en = w.en.toLowerCase(java.util.Locale.US);      // "meaSurement" 처럼 잘못 읽힌 대문자
             out.add(w);
         }
@@ -303,6 +304,7 @@ public final class Lines {
                     if (b.left > limit) break;      // 오른쪽 칸에서 시작하는 줄(해석 따위)
                     continue;                       // 번호, 체크 칸(□ 가 '그'·'ㅁ'·'남' 으로 읽히기도 한다)
                 }
+                if (b.text.trim().length() <= 2 && !b.text.matches(".*[0-9].*")) continue;      // 체크 칸이 'D' 따위 한두 글자로 읽힌 것
                 if (b.left > limit || isPronunciation(b.text)) break;
                 // 문제 단어 바로 밑에 붙어 있는 줄은 발음기호다 (대괄호가 안 읽혀 영어처럼 보일 때)
                 if (above != null && b.top - above.bottom < (above.bottom - above.top) * 8 / 10
