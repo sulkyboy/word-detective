@@ -165,11 +165,11 @@ public class IntroActivity extends Activity {
         stage.addView(photo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // 등장인물 (피규어 그림의 가로:세로 비율과 화면에서의 키)
-        hero = actor(R.drawable.fig_naeun, 282, 900, 150);
-        heroHappy = actor(R.drawable.fig_naeun_happy, 312, 900, 150);
-        mom = actor(R.drawable.fig_mom, 246, 900, 176);
-        dog = actor(R.drawable.fig_jjokko, 428, 520, 74);
-        thief = actor(R.drawable.fig_dad, 308, 900, 150);
+        hero = actor(R.drawable.fig_naeun, 282, 900, 196);
+        heroHappy = actor(R.drawable.fig_naeun_happy, 312, 900, 196);
+        mom = actor(R.drawable.fig_mom, 246, 900, 228);
+        dog = actor(R.drawable.fig_jjokko, 428, 520, 96);
+        thief = actor(R.drawable.fig_dad, 308, 900, 196);
 
         bubble = label(15, 0xFF1F2A44, 0xFFFFFFFF, 0xFF1F2A44);
         bang = Ui.text(this, "!", 40, true, 0xFFFFD54A);
