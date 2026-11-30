@@ -30,7 +30,7 @@ import kr.word.detective.core.Word;
  *  - 단어장 한 판(deck): 단어마다 A·B·C 세 문제. 80% 이상 맞히면 그 단어장의 단서를 받는다 (단어장마다 한 번만)
  *  - 따로 공부하기(review): 틀렸던 문제들만
  *  - 마지막 대결(boss): 모든 단어장과 틀린 문제에서 30문제. 80% 이상이면 괴도를 무찌르고 쪼꼬를 찾는다
- * 화면은 질문 상자(괴도가 묻는다)와 답 상자(말하기·쓰기, 쪼꼬의 단어힌트)로 나뉜다.
+ * 화면은 질문 상자(괴도가 묻는다)와 답 상자(말하기·쓰기, 언니의 단어힌트)로 나뉜다.
  * 답은 스스로 말하거나 써야 한다 (보기에서 고르기 없음).
  */
 public class StudyActivity extends SubActivity {
@@ -121,34 +121,30 @@ public class StudyActivity extends SubActivity {
 
     // ---------- 출제자 ----------
 
-    private static String askerName(int who) { return who == Quiz.DAD ? "괴도아빠" : who == Quiz.MOM ? "괴도엄마" : "괴도언니"; }
+    private static String askerName(int who) { return who == Quiz.DAD ? "괴도아빠" : "괴도엄마"; }
 
     /** mood: 0 평소, 1 탐정이 맞혔을 때(분해한다), 2 탐정이 틀렸을 때(놀린다) */
     private static int askerFace(int who, int mood) {
         if (who == Quiz.DAD) return mood == 1 ? R.drawable.face_dad_angry : mood == 2 ? R.drawable.face_dad_tease : R.drawable.face_dad;
-        return who == Quiz.MOM ? R.drawable.face_mom : R.drawable.face_sis;
+        return R.drawable.face_mom;
     }
 
     private static String ask(Quiz.Q q) {
         String ko = q.word.ko;
-        if (q.type == Quiz.A) {
-            return q.asker == Quiz.DAD ? "이 영어 단어의 뜻을 말해 보거라!"
-                    : q.asker == Quiz.MOM ? "호호, 이 영어 단어는 무슨 뜻일까요~?"
-                    : "짠! 갑자기 나타난 괴도언니다. 이 단어 뜻, 알아?";
-        }
-        if (q.type == Quiz.B) {
-            return q.asker == Quiz.DAD ? "'" + ko + "' — 영어로는 무엇이라 하지?"
-                    : q.asker == Quiz.MOM ? "'" + ko + "', 영어 단어로 말해 볼래요~?"
-                    : "짠! 괴도언니다. '" + ko + "', 영어로 뭐게?";
-        }
-        return q.asker == Quiz.DAD ? "'" + ko + "'에 해당하는 영어의 스펠링을 써 보거라!"
-                : q.asker == Quiz.MOM ? "'" + ko + "'에 해당하는 영어의 스펠링을 써 봐요~"
-                : "짠! 괴도언니다. '" + ko + "'에 해당하는 영어의 스펠링을 써 봐!";
+        boolean dad = q.asker == Quiz.DAD;
+        if (q.type == Quiz.A) return dad ? "이 영어 단어의 뜻을 말해 보거라!" : "호호, 이 영어 단어는 무슨 뜻일까요~?";
+        if (q.type == Quiz.B) return dad ? "'" + ko + "' — 영어로는 무엇이라 하지?" : "'" + ko + "', 영어 단어로 말해 볼래요~?";
+        return dad ? "'" + ko + "'에 해당하는 영어의 스펠링을 써 보거라!" : "'" + ko + "'에 해당하는 영어의 스펠링을 써 봐요~";
     }
 
     private static String react(int who, boolean ok) {
-        if (ok) return who == Quiz.DAD ? "크윽… 맞혔군!" : who == Quiz.MOM ? "어머, 맞혔네요?" : "오, 제법인데?";
-        return who == Quiz.DAD ? "하하하! 틀렸다. 정답은 이것이다." : who == Quiz.MOM ? "호호, 아쉽네요~ 정답은 이거랍니다." : "땡! 정답은 이거야.";
+        if (ok) return who == Quiz.DAD ? "크윽… 맞혔군!" : "어머, 맞혔네요?";
+        return who == Quiz.DAD ? "하하하! 틀렸다. 정답은 이것이다." : "호호, 아쉽네요~ 정답은 이거랍니다.";
+    }
+
+    /** 힌트를 주는 언니(나은 탐정의 조력자)의 그림: 문제마다 모습을 바꾼다 */
+    private static int sisFace(int n) {
+        return n % 3 == 0 ? R.drawable.face_sis_front : n % 3 == 1 ? R.drawable.face_sis_left : R.drawable.face_sis_right;
     }
 
     // ---------- 화면 ----------
@@ -228,44 +224,39 @@ public class StudyActivity extends SubActivity {
             Ui.button(ab, q.type == Quiz.A ? "🎤 말로 답하기" : "🎤 영어로 말하기", Ui.BTN_PRIMARY, () -> voice(q.type == Quiz.B));
         }
 
-        // 쪼꼬의 단어힌트: 편지 그림 위에 이름과 남은 수를 적는다. 누르면 힌트가 화면 위쪽에 작은 창으로 뜬다
-        FrameLayout letter = new FrameLayout(this);
-        final ImageView env = new ImageView(this);
-        env.setImageResource(R.drawable.letter);
-        env.setScaleType(ImageView.ScaleType.FIT_XY);
-        boolean canHint = hintsLeft > 0 && !hintShown;
-        env.setAlpha(canHint ? 1f : 0.45f);
-        letter.addView(env, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // 언니의 단어힌트: 언니 얼굴과 남은 수가 보이는 단추. 누르면 언니가 화면 위쪽에 나타나 말풍선으로 힌트를 준다
+        final LinearLayout letter = Ui.line(this);
+        letter.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable hb = Ui.round(this, 0xFFFFF4D6, 14);
+        hb.setStroke(Ui.dp(this, 2), Ui.GOLD);
+        letter.setBackground(hb);
+        letter.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 10), 0);
+        letter.addView(Ui.image(this, R.drawable.face_sis_front, 74));
         LinearLayout lt = Ui.column(this);
-        lt.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView l1 = Ui.big(this, "쪼꼬의 단어힌트", 16, 0xFF7A4A12);
-        final TextView l2 = Ui.big(this, hintShown ? "이 문제의 단어힌트를 봤어요" : hintsLeft > 0 ? "눌러서 보기" : "단어힌트를 다 썼어요", 12, 0xFF9A6A2A);
-        lt.addView(l1);
+        lt.addView(Ui.text(this, "언니의 단어힌트", 16, true, 0xFF7A4A12));
+        final TextView l2 = Ui.text(this, hintShown ? "이 문제의 힌트를 봤어요" : hintsLeft > 0 ? "눌러서 보기" : "힌트를 다 썼어요", 12, false, 0xFF9A6A2A);
         lt.addView(l2);
-        FrameLayout.LayoutParams ltp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        ltp.topMargin = Ui.dp(this, 7);
+        final TextView l3 = Ui.text(this, "남은 단어힌트 " + hintsLeft + "개 / " + hintsTotal + "개", 13, true, Ui.DANGER);
+        lt.addView(l3);
+        LinearLayout.LayoutParams ltp = Ui.fill();
+        ltp.leftMargin = Ui.dp(this, 8);
+        ltp.bottomMargin = Ui.dp(this, 6);
         letter.addView(lt, ltp);
-        // 남은 수는 봉투 아래쪽(도장 밑)에 적는다
-        final TextView l3 = Ui.big(this, "남은 단어힌트 " + hintsLeft + "개 / " + hintsTotal + "개", 13, Ui.DANGER);
-        FrameLayout.LayoutParams l3p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        l3p.bottomMargin = Ui.dp(this, 9);
-        letter.addView(l3, l3p);
+        letter.setAlpha(hintsLeft > 0 || hintShown ? 1f : 0.5f);
         Ui.click(letter, () -> {
             if (!hintShown) {
                 if (hintsLeft <= 0) return;
                 hintsLeft--;
                 hintShown = true;
-                // 화면을 다시 그리면 맨 위로 올라가 버리므로, 편지 단추의 글자만 바꾼다
-                l2.setText("이 문제의 단어힌트를 봤어요");
+                // 화면을 다시 그리면 맨 위로 올라가 버리므로, 단추의 글자만 바꾼다
+                l2.setText("이 문제의 힌트를 봤어요");
                 l3.setText("남은 단어힌트 " + hintsLeft + "개 / " + hintsTotal + "개");
-                env.setAlpha(0.45f);
             }
             showHint(q);       // 이미 본 힌트는 다시 눌러도 수가 줄지 않는다
         });
         LinearLayout tools = Ui.line(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
-        float fs = Math.max(1f, getResources().getConfiguration().fontScale);      // 글자를 크게 쓰는 휴대폰에서는 편지도 그만큼 키운다
-        tools.addView(letter, new LinearLayout.LayoutParams(0, (int) (Ui.dp(this, 122) * fs), 1f));
+        tools.addView(letter, Ui.fill());
         tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)), Ui.after(this, 10));
         ab.addView(tools, Ui.below(this, 12));
     }
@@ -361,7 +352,7 @@ public class StudyActivity extends SubActivity {
         LinearLayout col = Ui.column(this);
         col.addView(Ui.text(this, "문제 " + total + "개 중 " + right + "개 정답", 17, true, Ui.INK));
         col.addView(Ui.text(this, Quiz.PASS + "% 이상이면 통과 (" + ((total * Quiz.PASS + 99) / 100) + "개 이상)", 13, false, Ui.SUB));
-        col.addView(Ui.text(this, "쓴 쪼꼬의 단어힌트 " + (hintsTotal - hintsLeft) + "개 / " + hintsTotal + "개", 13, false, Ui.SUB));
+        col.addView(Ui.text(this, "쓴 언니의 단어힌트 " + (hintsTotal - hintsLeft) + "개 / " + hintsTotal + "개", 13, false, Ui.SUB));
         LinearLayout.LayoutParams lp = Ui.fill();
         lp.leftMargin = Ui.dp(this, 10);
         row.addView(col, lp);
@@ -409,22 +400,31 @@ public class StudyActivity extends SubActivity {
         else speaker.say(q.word.en, null);
     }
 
-    /** 단어힌트를 화면 위쪽에 작은 창으로 띄운다. 답을 쓰는 것을 막지 않고, 창을 누르거나 다음 문제로 가면 닫힌다. */
+    /** 언니가 화면 위쪽에 작은 창으로 나타나 말풍선으로 힌트를 준다. 답을 쓰는 것을 막지 않고, 창을 누르거나 다음 문제로 가면 닫힌다. */
     private void showHint(Quiz.Q q) {
         hideHint();
         LinearLayout box = Ui.line(this);
-        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setGravity(Gravity.BOTTOM);
         android.graphics.drawable.GradientDrawable bg = Ui.round(this, 0xFFFFF4D6, 16);
         bg.setStroke(Ui.dp(this, 2), Ui.GOLD);
         box.setBackground(bg);
-        box.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
-        box.addView(Ui.image(this, R.drawable.fig_jjokko_front, 56));
+        box.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 12), 0);
+        box.addView(Ui.image(this, sisFace(idx), 104));
         LinearLayout col = Ui.column(this);
-        col.addView(Ui.text(this, "쪼꼬의 단어힌트", 13, true, 0xFF7A4A12));
-        col.addView(Ui.text(this, Quiz.hint(q), 24, true, Ui.INK));
-        col.addView(Ui.text(this, "남은 단어힌트 " + hintsLeft + "개  ·  누르면 닫혀요", 11, false, 0xFF9A6A2A));
+        TextView who = Ui.text(this, "언니의 단어힌트", 12, true, 0xFF7A4A12);
+        who.setPadding(Ui.dp(this, 14), 0, 0, Ui.dp(this, 3));
+        col.addView(who);
+        LinearLayout say = Ui.column(this);      // 말풍선 (꼬리가 언니 쪽을 가리킨다)
+        say.setBackground(new Ui.Balloon(this, Ui.GOLD));
+        say.setPadding(Ui.dp(this, 12 + 10), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
+        say.addView(Ui.text(this, "힌트는…", 12, false, Ui.SUB));
+        say.addView(Ui.text(this, Quiz.hint(q), 24, true, Ui.INK));
+        col.addView(say);
+        TextView foot = Ui.text(this, "남은 단어힌트 " + hintsLeft + "개  ·  누르면 닫혀요", 11, false, 0xFF9A6A2A);
+        foot.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), 0, Ui.dp(this, 8));
+        col.addView(foot);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.leftMargin = Ui.dp(this, 10);
+        cp.leftMargin = Ui.dp(this, 2);
         box.addView(col, cp);
         hintWindow = new android.widget.PopupWindow(box, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false);
         hintWindow.setElevation(Ui.dp(this, 10));

@@ -157,18 +157,15 @@ public class T {
         for (int seed = 0; seed < 50; seed++) {
             List<Quiz.Q> qs = Quiz.forDeck(pool, new Random(seed));
             eq("30 questions", 30, qs.size());
-            Set<String> seen = new HashSet<String>(); int sis = 0, adjacent = 0, sisRun = 0;
+            Set<String> seen = new HashSet<String>(); int adjacent = 0;
             for (int i = 0; i < qs.size(); i++) {
                 Quiz.Q q = qs.get(i);
                 if (!seen.add(q.word.en + q.type)) eq("no duplicate", "unique", q.word.en + q.type);
                 if (i > 0 && qs.get(i - 1).word == q.word) adjacent++;
-                if (q.asker == Quiz.SIS) { sis++; if (i > 0 && qs.get(i - 1).asker == Quiz.SIS) sisRun++; }
-                if (q.asker != Quiz.SIS && i > 0 && qs.get(i - 1).asker != Quiz.SIS && qs.get(i - 1).asker == q.asker) eq("askers alternate", "alternate", "same twice at " + i);
+                if (q.asker != Quiz.DAD && q.asker != Quiz.MOM) eq("only dad and mom ask", "dad or mom", "" + q.asker);
+                if (i > 0 && qs.get(i - 1).asker == q.asker) eq("askers alternate", "alternate", "same twice at " + i);
             }
             eq("no same word in a row (seed " + seed + ")", 0, adjacent);
-            eq("sis never twice in a row", 0, sisRun);
-            eq("first is not sis", true, qs.get(0).asker != Quiz.SIS);
-            if (sis > 10) eq("sis only sometimes", "<=10", sis);
         }
         // 힌트 수: 20%, 올림
         eq("hints 30", 6, Quiz.hints(30)); eq("hints 3", 1, Quiz.hints(3)); eq("hints 12", 3, Quiz.hints(12)); eq("hints 15", 3, Quiz.hints(15)); eq("hints 0", 0, Quiz.hints(0));

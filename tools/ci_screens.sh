@@ -234,7 +234,7 @@ for step in $(seq 1 16); do
   if has "다음 문제"; then tap "다음 문제"; continue; fi
   if has "결과 보기"; then tap "결과 보기"; continue; fi
   ans=$(english_answer)
-  if [ $n -eq 1 ]; then tap "쪼꼬의 단어힌트"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.5; fi
+  if [ $n -eq 1 ]; then tap "언니의 단어힌트"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.5; fi
   if [ -n "$ans" ]; then
     tap_edit; sleep 0.6; adb shell input text "$ans"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.2; tap "확인"
   else giveup

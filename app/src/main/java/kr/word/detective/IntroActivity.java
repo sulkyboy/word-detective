@@ -42,7 +42,7 @@ public class IntroActivity extends Activity {
     private Data d;
     private FrameLayout stage;
     private TextView caption, next, bubble, bang, card, title;
-    private ImageView hero, heroHappy, thief, mom, sis, dog, photo, env;
+    private ImageView hero, heroHappy, thief, mom, dog, photo, env;
     private View moon;
     private int W, H, scene = -1, last;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -155,7 +155,6 @@ public class IntroActivity extends Activity {
         heroHappy = actor(R.drawable.fig_naeun_happy, 312, 900, 196);
         mom = actor(R.drawable.fig_mom, 246, 900, 228);
         dog = actor(R.drawable.fig_jjokko, 428, 520, 96);
-        sis = actor(R.drawable.fig_sis, 325, 900, 184);
         thief = actor(R.drawable.fig_dad, 308, 900, 196);
         env = new ImageView(this);
         env.setImageResource(R.drawable.letter);
@@ -276,7 +275,7 @@ public class IntroActivity extends Activity {
         scene = n;
         handler.removeCallbacksAndMessages(null);
         stopLoops();
-        for (View v : new View[] {hero, heroHappy, thief, mom, sis, dog, bubble, bang, card, env}) { hide(v); v.setTranslationY(0f); }
+        for (View v : new View[] {hero, heroHappy, thief, mom, dog, bubble, bang, card, env}) { hide(v); v.setTranslationY(0f); }
         hide(photo);
         photo.setScaleX(1f);
         photo.setScaleY(1f);
@@ -489,27 +488,24 @@ public class IntroActivity extends Activity {
                 return 5200;
             case 1:
                 caption.setText("단서가 가리킨 곳은…\n괴도 가족의 비밀 아지트!");
-                put(thief, 0.36f);
-                put(sis, 0.55f);
-                put(dog, 0.76f);
-                put(mom, 0.93f);
+                put(thief, 0.42f);
+                put(dog, 0.66f);
+                put(mom, 0.90f);
                 put(hero, -0.25f);
                 walk(hero, 0.10f, 300, 1400);
                 bob(dog, 12, 220, 1500);
-                above(bubble, dog, 0.76f, "멍멍!", 1700);
-                above(bang, thief, 0.36f, "?!", 1900);
+                above(bubble, dog, 0.66f, "멍멍!", 1700);
+                above(bang, thief, 0.42f, "?!", 1900);
                 return 5600;
             default:
                 caption.setText("괴도아빠: \"여기까지 찾아오다니!\n마지막 대결이다. " + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면\n쪼꼬를 돌려주마!\"");
                 put(hero, 0.10f);
-                put(thief, 0.36f);
-                put(sis, 0.55f);
-                put(dog, 0.76f);
-                put(mom, 0.93f);
+                put(thief, 0.42f);
+                put(dog, 0.66f);
+                put(mom, 0.90f);
                 bob(thief, 6, 170, 0);
-                bob(sis, 6, 170, 60);
                 bob(mom, 6, 170, 120);
-                above(bubble, thief, 0.36f, "덤벼라!", 300);
+                above(bubble, thief, 0.42f, "덤벼라!", 300);
                 return 0;
         }
     }
@@ -521,21 +517,18 @@ public class IntroActivity extends Activity {
             case 0:
                 caption.setText("괴도 가족: \"크으윽… 우리가 졌다!\"");
                 put(hero, 0.10f);
-                put(thief, 0.36f);
-                put(sis, 0.55f);
-                put(dog, 0.76f);
-                put(mom, 0.93f);
+                put(thief, 0.42f);
+                put(dog, 0.66f);
+                put(mom, 0.90f);
                 shake(thief, 0);
-                shake(sis, 40);
                 shake(mom, 80);
-                above(bubble, thief, 0.36f, "이럴 수가!", 300);
+                above(bubble, thief, 0.42f, "이럴 수가!", 300);
                 return 4600;
             case 1:
                 caption.setText("쪼꼬가 달려온다!\n\"멍멍! 멍!\"");
                 put(heroHappy, 0.24f);
-                put(thief, 0.70f);
-                put(sis, 0.84f);
-                put(mom, 0.96f);
+                put(thief, 0.74f);
+                put(mom, 0.94f);
                 put(dog, 0.60f);
                 walk(dog, 0.44f, 200, 900);
                 bob(dog, 14, 190, 200);
@@ -543,7 +536,6 @@ public class IntroActivity extends Activity {
                 above(bang, heroHappy, 0.24f, "♥", 1200);
                 later(2200, () -> {
                     dash(thief, 1.5f, 0);
-                    dash(sis, 1.45f, 60);
                     dash(mom, 1.4f, 120);
                 });
                 return 5600;

@@ -35,7 +35,7 @@ public class DeckActivity extends SubActivity {
         }
         LinearLayout top = Ui.card(page);
         top.addView(Ui.heading(this, deck.name));
-        top.addView(Ui.note(this, "단어 " + ready + "개  ·  문제 " + ready * 3 + "개 (단어마다 뜻·영어·스펠링)  ·  쪼꼬의 단어힌트 " + Quiz.hints(ready * 3) + "개"));
+        top.addView(Ui.note(this, "단어 " + ready + "개  ·  문제 " + ready * 3 + "개 (단어마다 뜻·영어·스펠링)  ·  언니의 단어힌트 " + Quiz.hints(ready * 3) + "개"));
         top.addView(Ui.text(this, deck.cleared ? "🔎 괴도의 위치 단서를 받았어요" : "괴도의 위치 단서를 아직 받지 못했어요 — " + Quiz.PASS + "% 이상 맞히면 받아요",
                 14, true, deck.cleared ? Ui.GOOD : Ui.ACCENT), Ui.below(this, 6));
         if (deck.plays > 0) {

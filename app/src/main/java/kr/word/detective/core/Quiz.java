@@ -17,7 +17,7 @@ public final class Quiz {
 
     public static final int A = 1, B = 2, C = 3;
     /** 출제자 */
-    public static final int DAD = 0, MOM = 1, SIS = 2;
+    public static final int DAD = 0, MOM = 1;
     /** 통과 기준(%) — 단어장의 단서, 마지막 대결 모두 */
     public static final int PASS = 80;
     /** 마지막 대결의 문제 수 */
@@ -26,7 +26,7 @@ public final class Quiz {
     public static final class Q {
         public final Word word;
         public final int type;
-        public int asker;       // 누가 묻는지 (DAD, MOM, SIS)
+        public int asker;       // 누가 묻는지 (DAD, MOM)
         Q(Word word, int type) { this.word = word; this.type = type; }
     }
 
@@ -96,19 +96,16 @@ public final class Quiz {
         return (i > 0 && qs.get(i - 1).word == qs.get(i).word) || (i + 1 < qs.size() && qs.get(i + 1).word == qs.get(i).word);
     }
 
-    /** 출제자: 괴도아빠와 괴도엄마가 번갈아 묻고, 가끔 갑자기 괴도언니가 끼어든다 */
+    /** 출제자: 괴도아빠와 괴도엄마가 번갈아 묻는다 (괴도는 이 둘뿐이다. 언니는 탐정의 조력자로, 힌트를 준다) */
     static void cast(List<Q> qs, Random rnd) {
         int turn = rnd.nextInt(2);
-        boolean lastSis = true;      // 첫 문제는 언니가 아니다
         for (Q q : qs) {
-            if (!lastSis && rnd.nextInt(7) == 0) { q.asker = SIS; lastSis = true; continue; }
             q.asker = turn == 0 ? DAD : MOM;
             turn = 1 - turn;
-            lastSis = false;
         }
     }
 
-    /** 쓸 수 있는 힌트(쪼꼬의 단어힌트) 수: 문제 수의 20%, 정수가 아니면 올림 */
+    /** 쓸 수 있는 힌트(언니의 단어힌트) 수: 문제 수의 20%, 정수가 아니면 올림 */
     public static int hints(int questions) { return (questions * 20 + 99) / 100; }
 
     public static int percent(int right, int total) { return total == 0 ? 0 : right * 100 / total; }
