@@ -7,8 +7,8 @@ import java.util.TreeMap;
 
 /** 앱에 저장하는 모든 것: 단어장, 단서, 공부 기록, 설정. JSON 한 덩어리로 읽고 쓴다. */
 public final class Data {
-    /** 괴도의 위치를 찾으려면 모아야 하는 단서 수 */
-    public static final int CLUES = 100;
+    /** 괴도의 위치를 찾으려면 모아야 하는 단서 수 (테스트용 빌드는 앱을 켤 때 2로 바꾼다) */
+    public static int CLUES = 100;
     public static final String DEFAULT_HERO = "나은";
 
     public String hero = "";            // 탐정 이름 (비어 있으면 기본값 '나은'). 화면에는 "○○ 탐정"으로 쓴다
@@ -43,6 +43,13 @@ public final class Data {
         int n = 0;
         for (Deck d : decks) if (d.cleared) n++;
         return n;
+    }
+
+    /** 마지막 대결에 나올 문제 수: 30문제, 단어가 적으면 있는 만큼 (단어마다 3문제) */
+    public int bossQuestions() {
+        int n = 0;
+        for (Word w : allWords()) if (!w.en.isEmpty() && !w.ko.isEmpty()) n += 3;
+        return Math.min(Quiz.BOSS, n);
     }
 
     /** 괴도를 만나러 갈 수 있는지 */

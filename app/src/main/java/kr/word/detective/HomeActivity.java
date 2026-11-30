@@ -60,6 +60,21 @@ public class HomeActivity extends Activity {
             Ui.button(cc, "확인했어요 (지우기)", Ui.BTN_PLAIN, () -> { App.clearCrash(this); render(); });
         }
 
+        if (App.testBuild(this)) {
+            LinearLayout tc = Ui.card(page);
+            tc.addView(Ui.heading(this, "테스트용 앱"));
+            tc.addView(Ui.note(this, "이야기 흐름을 확인하는 용도예요. 단서 " + Data.CLUES + "개면 마지막 대결이 열리고, 단어장 2개(boy 소년 / apple 사과)가 들어 있어요. 정식 앱의 단어장·기록과는 따로입니다."));
+            Ui.button(tc, "처음부터 다시 하기 (기록 지우기)", Ui.BTN_PLAIN, () -> new AlertDialog.Builder(this)
+                    .setMessage("테스트 기록을 모두 지우고 인트로부터 다시 시작할까요?")
+                    .setNegativeButton("아니오", null)
+                    .setPositiveButton("예", (dlg, w) -> {
+                        App.seedTest(this, true);
+                        asked = false;      // 인트로가 끝나고 돌아오면 탐정 이름을 다시 묻는다
+                        startActivity(new Intent(this, IntroActivity.class));
+                    })
+                    .show());
+        }
+
         final int clues = d.clues();
         int ready = 0;
         for (Deck k : d.decks) if (k.ready() > 0) ready++;

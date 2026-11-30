@@ -1,0 +1,41 @@
+name: test-apk
+
+# 테스트용 설치 파일: 이야기 흐름을 빨리 확인하려고 단서 2개면 대결이 열리고, 단어장 2개(boy, apple)가 미리 들어 있다.
+# 정식 앱(kr.word.detective)과 다른 이름(kr.word.detective.test)으로 따로 설치되어 실제 단어장·기록을 건드리지 않는다.
+# test-build 브랜치에 올릴 때만 돈다. 결과는 apk-test 브랜치에 올린다 (앱의 업데이트가 보는 apk 브랜치와는 별개).
+on:
+  push:
+    branches: [ test-build ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build test APK
+        run: gradle :app:assembleDebug -PtestBuild --no-daemon --stacktrace
+
+      - name: Publish to apk-test branch
+        run: |
+          mkdir out && cp app/build/outputs/apk/debug/app-debug.apk out/word-detective-test.apk
+          cd out
+          echo '{"build": ${{ github.run_number }}, "sha": "${{ github.sha }}"}' > version.json
+          git init -q -b apk-test
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add word-detective-test.apk version.json
+          git commit -q -m "test APK build ${{ github.run_number }} (${{ github.sha }})"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk-test

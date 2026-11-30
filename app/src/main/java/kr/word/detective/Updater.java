@@ -57,6 +57,7 @@ final class Updater {
 
     /** 최신 버전 정보. 확인할 수 없으면 null. 결과는 첫 화면 표시용으로 저장한다. */
     static Remote check(Context ctx) {
+        if (App.testBuild(ctx)) return null;      // 테스트용 빌드는 정식 앱의 새 버전을 받지 않는다
         String body = fetch(VERSION_URL + "?t=" + (System.currentTimeMillis() / 60000));
         Object root = Json.parse(body);
         if (!(root instanceof Map)) return null;

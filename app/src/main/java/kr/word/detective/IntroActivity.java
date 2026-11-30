@@ -498,7 +498,7 @@ public class IntroActivity extends Activity {
                 above(bang, thief, 0.42f, "?!", 1900);
                 return 5600;
             default:
-                caption.setText("괴도아빠: \"여기까지 찾아오다니!\n마지막 대결이다. " + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면\n쪼꼬를 돌려주마!\"");
+                caption.setText("괴도아빠: \"여기까지 찾아오다니!\n마지막 대결이다. " + d.bossQuestions() + "문제를 " + Quiz.PASS + "% 이상 맞히면\n쪼꼬를 돌려주마!\"");
                 put(hero, 0.10f);
                 put(thief, 0.42f);
                 put(dog, 0.66f);

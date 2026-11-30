@@ -16,6 +16,11 @@ android {
         ndk {
             abiFilters = project.hasProperty('uiTest') ? ['arm64-v8a', 'x86_64'] : ['arm64-v8a']
         }
+        // 테스트용 빌드(-PtestBuild): 다른 앱 이름으로 따로 설치된다 (정식 앱의 단어장·기록을 건드리지 않게)
+        if (project.hasProperty('testBuild')) {
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+        }
     }
 
     signingConfigs {
@@ -41,6 +46,15 @@ android {
             debug {
                 java.srcDirs = ['src/uitest/java']
                 manifest.srcFile 'src/uitest/AndroidManifest.xml'
+            }
+        }
+    }
+
+    // 테스트용 빌드: 앱 이름을 '단어 탐정 (테스트용)'으로
+    if (project.hasProperty('testBuild')) {
+        sourceSets {
+            debug {
+                res.srcDirs = ['src/testbuild/res']
             }
         }
     }
