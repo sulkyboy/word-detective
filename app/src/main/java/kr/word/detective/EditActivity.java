@@ -98,10 +98,11 @@ public class EditActivity extends SubActivity {
             String en = fields.get(i)[0].getText().toString().trim();
             String ko = fields.get(i)[1].getText().toString().trim();
             if (en.isEmpty()) continue;
-            Word o = deck != null ? origin.get(i) : null;
+            Word o = origin.get(i);
             Word w = new Word(en, ko);
-            if (o != null && o.en.equalsIgnoreCase(en)) {   // 같은 단어면 공부 기록을 잇는다
-                w.right = o.right; w.wrong = o.wrong; w.miss = o.miss;
+            if (o != null && o.en.equalsIgnoreCase(en)) {   // 같은 단어면 공부 기록과, 교재에 함께 실린 낱말(파생어)을 잇는다
+                w.rel = o.rel;
+                if (deck != null) { w.right = o.right; w.wrong = o.wrong; w.miss = o.miss; }
             }
             out.add(w);
         }

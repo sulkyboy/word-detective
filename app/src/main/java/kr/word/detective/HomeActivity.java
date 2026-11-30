@@ -77,33 +77,32 @@ public class HomeActivity extends Activity {
         row.addView(info, ip);
         card.addView(row);
         Ui.bar(card, 100 * Math.min(clues, Data.CLUES) / Data.CLUES, Ui.GOLD);
-        card.addView(Ui.note(this, "단어장 한 판에서 " + Quiz.PASS + "% 이상 맞히면 괴도의 위치 단서 1개 (단어장마다 한 번)"));
         card.addView(Ui.note(this, "연속 출석 " + d.liveStreak(today) + "일  ·  단어장 " + d.decks.size() + "개"));
 
-        // 지금 이야기가 어디까지 왔는지
+        // 지금 이야기가 어디까지 왔는지 (말풍선)
         if (d.bossWon) {
-            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "멍멍! 찾아 줘서 고마워요. 이제 단어 공부도 같이 해요!", Ui.ACCENT);
+            Ui.balloon(page, R.drawable.fig_jjokko_front, "쪼꼬", "멍멍! 찾아 줘서 고마워요. 이제 단어 공부도 같이 해요!", Ui.ACCENT);
         } else if (d.bossOpen()) {
-            Ui.say(page, R.drawable.face_naeun, d.heroName(), "괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았어. 단서를 참고로 괴도의 위치를 찾을 수 있어!", Ui.ACCENT);
-        } else if (ready == 0) {
-            Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "쪼꼬를 찾고 싶으냐? 먼저 단어장을 가져오너라. 우리가 문제를 내 주마!", Ui.DANGER);
+            Ui.balloon(page, R.drawable.face_naeun, d.heroName(), "괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았어. 단서를 참고로 괴도의 위치를 찾을 수 있어!", Ui.ACCENT);
         } else {
-            Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "우리 위치 단서 " + Data.CLUES + "개를 모으면 우리를 찾을 수 있을 거다. 앞으로 " + (Data.CLUES - clues) + "개 남았다, 하하하!", Ui.DANGER);
+            Ui.balloon(page, R.drawable.face_dad_tease, "괴도아빠", "단어장 한 번 풀 때마다 " + Quiz.PASS + "% 이상 맞히면 단서를 1개씩 주지. 단서 " + Data.CLUES
+                    + "개를 모으면 우리를 찾을 수 있다. 앞으로 " + (Data.CLUES - clues) + "개 남았다. 하하하!", Ui.DANGER);
         }
 
-        Ui.button(page, "단어장 수사하기 (단어장 " + d.decks.size() + "개)", Ui.BTN_PRIMARY, () -> open(DecksActivity.class));
+        // 메뉴: 수사하기 → 괴도와의 대결 → 틀린 문제 따로 공부하기 (셋 다 파랑 바탕에 흰 글씨), 수사 기록, 설정
+        Ui.menu(page, "수사하기(단어장 추가와 문제풀기)", "현재 단어장 " + d.decks.size() + "개", Ui.BTN_PRIMARY, () -> open(DecksActivity.class));
+        Ui.menu(page, d.bossOpen() ? (d.bossWon ? "괴도와의 대결 (다시 하기)" : "괴도와의 대결") : "🔒 괴도와의 대결", "(단어 맞추기)", Ui.BTN_PRIMARY, () -> {
+            if (!d.bossOpen()) {
+                Toast.makeText(this, "괴도의 위치 단서 " + Data.CLUES + "개를 모으면 열려요. 아직 " + (Data.CLUES - clues) + "개 모자라요.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "found"));
+        });
         final int miss = d.missCount();
-        Ui.button(page, miss > 0 ? "틀린 문제 따로 공부하기 (" + miss + "문제)" : "틀린 문제 따로 공부하기 (지금은 없어요)", miss > 0 ? Ui.BTN_GOOD : Ui.BTN_PLAIN, () -> {
+        Ui.menu(page, miss > 0 ? "틀린 문제 따로 공부하기 (" + miss + "문제)" : "틀린 문제 따로 공부하기", null, Ui.BTN_PRIMARY, () -> {
             if (miss == 0) { Toast.makeText(this, "틀린 문제가 없어요. 문제를 풀다가 틀리면 여기에 모여요.", Toast.LENGTH_SHORT).show(); return; }
             startActivity(new Intent(this, StudyActivity.class).putExtra("review", true));
         });
-        if (d.bossOpen()) {
-            Ui.button(page, d.bossWon ? "괴도와 다시 대결하기" : "괴도를 만나러 가기 (마지막 대결)", Ui.BTN_DANGER,
-                    () -> startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "found")));
-        } else {
-            Ui.button(page, "🔒 괴도와 대결 (단서 " + Data.CLUES + "개 필요)", Ui.BTN_PLAIN,
-                    () -> Toast.makeText(this, "괴도의 위치 단서 " + Data.CLUES + "개를 모으면 열려요. 아직 " + (Data.CLUES - clues) + "개 모자라요.", Toast.LENGTH_SHORT).show());
-        }
         Ui.button(page, "수사 기록 (부모님용)", Ui.BTN_PLAIN, () -> open(RecordActivity.class));
         Ui.button(page, Updater.hasUpdate(this) ? "설정  ·  새 버전이 있어요" : "설정", Ui.BTN_PLAIN, () -> open(SettingsActivity.class));
 

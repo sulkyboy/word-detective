@@ -55,8 +55,7 @@ public class DecksActivity extends SubActivity {
 
         LinearLayout make = Ui.card(page);
         make.addView(Ui.heading(this, "새 단어장 만들기"));
-        make.addView(Ui.note(this, "학교나 학원에서 받은 단어장을 찍으면 영어 단어와 뜻을 읽어 옵니다. 인쇄된 글자가 잘 읽히고, 손글씨는 잘 안 읽힐 수 있어요. 읽은 뒤에 고칠 수 있습니다."));
-        Ui.button(make, "단어장 사진 찍기", Ui.BTN_PRIMARY, this::camera);
+        Ui.button(make, "단어장 사진 찍기", Ui.BTN_PLAIN, this::camera);
         Ui.button(make, "사진첩에서 고르기", Ui.BTN_PLAIN, this::gallery);
         Ui.button(make, "직접 입력하거나 붙여넣기", Ui.BTN_PLAIN, this::typeIn);
 
@@ -65,19 +64,21 @@ public class DecksActivity extends SubActivity {
             return;
         }
         LinearLayout list = Ui.card(page);
-        list.addView(Ui.heading(this, "내 단어장  ·  괴도의 위치 단서 " + d.clues() + " / " + Data.CLUES + "개"));
-        list.addView(Ui.note(this, "단어장을 눌러 괴도의 문제를 풀어요. 한 판에서 80% 이상 맞히면 그 단어장의 괴도의 위치 단서를 받아요."));
+        list.addView(Ui.heading(this, "단어테스트"));
         for (int i = d.decks.size() - 1; i >= 0; i--) {
             final Deck deck = d.decks.get(i);
             LinearLayout row = Ui.column(this);
-            row.setBackground(Ui.pressable(this, 0xFFF7F8FA, Ui.CHIP_DOWN, 10));
+            boolean fresh = deck.plays == 0;        // 아직 풀지 않은 단어장은 파랑 바탕에 흰 글씨로 눈에 띄게
+            row.setBackground(fresh ? Ui.pressable(this, Ui.ACCENT, Ui.ACCENT_DOWN, 10) : Ui.pressable(this, 0xFFF7F8FA, Ui.CHIP_DOWN, 10));
             int p = Ui.dp(this, 12);
             row.setPadding(p, p, p, p);
-            row.addView(Ui.text(this, deck.name, 16, true, Ui.INK));
+            row.addView(Ui.text(this, deck.name, 16, true, fresh ? 0xFFFFFFFF : Ui.INK));
             int n = deck.ready();
             row.addView(Ui.text(this, deck.cleared ? "🔎 괴도의 위치 단서 받음" : deck.plays > 0 ? "단서 아직 (가장 잘한 점수 " + deck.best + "점)" : "아직 풀지 않았어요",
-                    13, true, deck.cleared ? Ui.GOOD : Ui.ACCENT));
-            row.addView(Ui.note(this, "단어 " + n + "개  ·  문제 " + n * 3 + "개"));
+                    13, true, fresh ? 0xFFFFFFFF : deck.cleared ? Ui.GOOD : Ui.ACCENT));
+            TextView cnt = Ui.note(this, "단어 " + n + "개  ·  문제 " + n * 3 + "개");
+            if (fresh) cnt.setTextColor(0xE6FFFFFF);
+            row.addView(cnt);
             Ui.click(row, () -> startActivity(new Intent(this, DeckActivity.class).putExtra("deck", deck.id)));
             list.addView(row, Ui.below(this, 8));
         }

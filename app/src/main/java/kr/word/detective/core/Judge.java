@@ -41,6 +41,25 @@ public final class Judge {
         return false;
     }
 
+    /** 뜻을 글자 그대로 정확히 답했는지 ("만족하다"에 "만족"은 맞게 쳐 주지만 정확한 답은 아니다) */
+    public static boolean exact(String ko, String answer) {
+        String said = hangul(answer);
+        return !said.isEmpty() && meanings(ko).contains(said);
+    }
+
+    /** 답한 말이 이 단어와 함께 실린 다른 낱말(파생어)의 뜻이면 그 영어 낱말들을 돌려준다: '만족' → [satisfaction] */
+    public static List<String> relatedFor(Word w, String answer) {
+        List<String> out = new ArrayList<String>();
+        if (hangul(answer).isEmpty()) return out;
+        for (String pair : w.rel.split("\\|")) {
+            int eq = pair.indexOf('=');
+            if (eq <= 0) continue;
+            String en = pair.substring(0, eq).trim();
+            if (exact(pair.substring(eq + 1), answer) && !out.contains(en) && !en.equalsIgnoreCase(w.en)) out.add(en);
+        }
+        return out;
+    }
+
     /** "사과, 사죄(하다)" → [사과, 사죄하다, 사죄] */
     public static List<String> meanings(String ko) {
         List<String> out = new ArrayList<String>();

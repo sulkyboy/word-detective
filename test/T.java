@@ -93,6 +93,39 @@ public class T {
         // 실제 글자 인식(ML Kit)이 시험 그림에서 돌려준 덩어리들 그대로
         eq("ocr photo-like", "measure=측정하다, 재다|deliver=배달하다|harbor=항구|protect=보호하다, 지키다|empty=비어 있는|repair=수리하다, 고치다|season=계절|", show(Lines.fromBoxes(load("boxes_photo_like.txt"))));
         eq("ocr textbook", "garden=정원, 뜰|bridge=다리|borrow=빌리다|quiet=조용한|neighbor=이웃, 이웃 사람|weekend=주말|", show(Lines.fromBoxes(load("boxes_textbook.txt"))));
+        // 기울여 찍은 사진: 줄의 기울기를 알면 반듯한 사진과 같은 결과가 나와야 한다
+        String straightA = show(Lines.fromBoxes(load("boxes_photo_like.txt"))), straightB = show(Lines.fromBoxes(load("boxes_textbook.txt")));
+        for (double deg : new double[] {-7, -4, -2, 2, 4, 7}) {
+            eq("ocr photo-like tilted " + deg, straightA, show(Lines.fromBoxes(tilted(load("boxes_photo_like.txt"), deg, true))));
+            eq("ocr textbook tilted " + deg, straightB, show(Lines.fromBoxes(tilted(load("boxes_textbook.txt"), deg, true))));
+        }
+        System.out.println("  (기울기 정보 없이 4도) " + show(Lines.fromBoxes(tilted(load("boxes_photo_like.txt"), 4, false))));
+        // 꼭짓점으로 만든 덩어리: 기울기와 글자 높이
+        Lines.Box cb = Lines.Box.of("abc", 0, 0, 200, 60, new int[] {0, 198, 196, -2}, new int[] {0, 20, 60, 40});
+        eq("corner slope", 101, (int) Math.round(cb.slope * 1000)); eq("corner height", 40, cb.h);
+        // 예문 해석이 뜻 자리에 걸린 경우: 가까운 뜻 줄을 고른다
+        List<Lines.Box> mix = new ArrayList<Lines.Box>();
+        mix.add(new Lines.Box("3041 worried", 100, 300, 420, 350)); mix.add(new Lines.Box("그는 그 시험을 많이 걱정했다.", 600, 305, 1200, 345));
+        mix.add(new Lines.Box("@ 걱정하는", 600, 262, 820, 302)); mix.add(new Lines.Box("He was worried about the big test today.", 600, 350, 1300, 390));
+        mix.add(new Lines.Box("3042 excited", 100, 520, 420, 570)); mix.add(new Lines.Box("@ 신이 난, 들뜬", 600, 522, 900, 566));
+        mix.add(new Lines.Box("She was excited about the school picnic.", 600, 572, 1300, 612)); mix.add(new Lines.Box("그녀는 학교 소풍 때문에 들떠 있었다.", 600, 618, 1250, 654));
+        eq("sentence is not a meaning", "worried=걱정하는|excited=신이 난, 들뜬|", show(Lines.fromBoxes(mix)));
+        // 파생어 줄이 뜻 자리에 걸린 경우(satisfied 에 '만족'): 뜻 줄을 고르고, 파생어는 따로 붙여 둔다
+        List<Lines.Box> der = new ArrayList<Lines.Box>();
+        der.add(new Lines.Box("3051 satisfied", 100, 300, 430, 350)); der.add(new Lines.Box("O satisfaction n 만족  satisfactory @ 만족스러운", 600, 296, 1300, 340));
+        der.add(new Lines.Box("@ 만족한", 600, 262, 800, 304)); der.add(new Lines.Box("3052 excited", 100, 520, 420, 570)); der.add(new Lines.Box("@ 신이 난, 들뜬", 600, 522, 900, 566));
+        der.add(new Lines.Box("She was excited about the school picnic.", 600, 572, 1300, 612)); der.add(new Lines.Box("+ excitement (n) 흥분", 600, 660, 1000, 700));
+        List<Word> dw = Lines.fromBoxes(der);
+        eq("derived line is not the meaning", "satisfied=만족한|excited=신이 난, 들뜬|", show(dw));
+        eq("related words", "satisfaction=만족|satisfactory=만족스러운", dw.get(0).rel); eq("related words 2", "excitement=흥분", dw.get(1).rel);
+        eq("textbook related", "garden:|bridge:|borrow:|quiet:|neighbor:next-door neighbor=옆집 사람|weekend:|", rels(Lines.fromBoxes(load("boxes_textbook.txt"))));
+        eq("photo-like related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like.txt"))));
+        // 정확한 답과, 함께 실린 낱말
+        Word sat = dw.get(0);
+        eq("loose answer ok", true, Judge.meaning(sat.ko, Arrays.asList("만족"))); eq("but not exact", false, Judge.exact(sat.ko, "만족")); eq("exact", true, Judge.exact(sat.ko, "만족한"));
+        eq("related for", "[satisfaction]", Judge.relatedFor(sat, "만족").toString()); eq("related none", "[]", Judge.relatedFor(sat, "기쁨").toString());
+        Data rd = new Data(); Deck rk = new Deck(); rk.id = 1; rk.words.add(sat); rd.decks.add(rk);
+        eq("rel saved", sat.rel, Data.fromJson(rd.toJson()).decks.get(0).words.get(0).rel);
         eq("textbook mode", "번호+단어+뜻", Lines.lastMode);
         Lines.fromBoxes(bx); eq("list mode", "목록", Lines.lastMode);
         eq("meaning only", "숙제", Lines.fromText("x").size() == 0 ? "숙제" : "");
@@ -165,6 +198,26 @@ public class T {
         eq("boss open", true, full.bossOpen());
         System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
     }
+    /** 사진을 deg 도 기울여 찍은 것처럼: 줄마다 가운데를 돌리고, 감싸는 네모는 부풀린다. geometry=false 면 기울기 정보 없이 네모만 */
+    static List<Lines.Box> tilted(List<Lines.Box> in, double deg, boolean geometry) {
+        double t = Math.toRadians(deg), c = Math.cos(t), s = Math.sin(t);
+        List<Lines.Box> out = new ArrayList<Lines.Box>();
+        for (Lines.Box b : in) {
+            double w = b.right - b.left, h = b.bottom - b.top, cx = (b.left + b.right) / 2.0, cy = (b.top + b.bottom) / 2.0;
+            double nx = cx * c - cy * s + 400, ny = cx * s + cy * c + 50;
+            double bw = Math.abs(w * c) + Math.abs(h * s), bh = Math.abs(w * s) + Math.abs(h * c);
+            int l = (int) (nx - bw / 2), tp = (int) (ny - bh / 2), r = (int) (nx + bw / 2), bt = (int) (ny + bh / 2);
+            out.add(geometry ? new Lines.Box(b.text, l, tp, r, bt, Math.tan(t), (int) nx, (int) ny, (int) h) : new Lines.Box(b.text, l, tp, r, bt));
+        }
+        return out;
+    }
+
+    static String rels(List<Word> ws) {
+        StringBuilder b = new StringBuilder();
+        for (Word w : ws) b.append(w.en).append(':').append(w.rel).append('|');
+        return b.toString();
+    }
+
     static List<Lines.Box> load(String file) {
         List<Lines.Box> out = new ArrayList<Lines.Box>();
         try {
@@ -172,7 +225,9 @@ public class T {
                 if (!l.startsWith("box: ")) continue;
                 int bar = l.indexOf(" | ");
                 String[] n = l.substring(5, bar).split(",");
-                out.add(new Lines.Box(l.substring(bar + 3), Integer.parseInt(n[0]), Integer.parseInt(n[1]), Integer.parseInt(n[2]), Integer.parseInt(n[3])));
+                int x0 = Integer.parseInt(n[0]), y0 = Integer.parseInt(n[1]), x1 = Integer.parseInt(n[2]), y1 = Integer.parseInt(n[3]);
+                if (n.length >= 8) out.add(new Lines.Box(l.substring(bar + 3), x0, y0, x1, y1, Integer.parseInt(n[4]) / 10000.0, Integer.parseInt(n[5]), Integer.parseInt(n[6]), Integer.parseInt(n[7])));
+                else out.add(new Lines.Box(l.substring(bar + 3), x0, y0, x1, y1));
             }
         } catch (Exception e) { throw new RuntimeException(e); }
         return out;

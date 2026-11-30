@@ -313,6 +313,11 @@ adb push tools/ocr_test3.jpg /sdcard/Android/data/$PKG/files/test3.jpg
 adb shell am force-stop $PKG
 start OcrTestActivity --es file test3.jpg --es out out3.txt;   shot 52_ocr_photo_like 20
 adb exec-out cat /sdcard/Android/data/$PKG/files/out3.txt > "$OUT/52_ocr_photo_like_full.txt"
+# 5.5도 기울여 찍은 것 같은 그림 (오른쪽 칸이 왼쪽 칸보다 아래로 밀린다) + Idioms 구역
+adb push tools/ocr_test4.jpg /sdcard/Android/data/$PKG/files/test4.jpg
+adb shell am force-stop $PKG
+start OcrTestActivity --es file test4.jpg --es out out4.txt;   shot 53_ocr_tilted 20
+adb exec-out cat /sdcard/Android/data/$PKG/files/out4.txt > "$OUT/53_ocr_tilted_full.txt"
 
 # ---- 9) 새 단어장을 저장하면 바로 그 단어장 화면으로
 seed "$OUT/seed.json"

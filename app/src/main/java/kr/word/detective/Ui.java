@@ -3,6 +3,12 @@ package kr.word.detective;
 import android.app.ActionBar;
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -303,5 +309,95 @@ final class Ui {
         lp.topMargin = dp(c, 12);
         parent.addView(l, lp);
         return l;
+    }
+
+    /** 낱말 뒤에 붙는 조사: 받침이 있으면 a, 없으면 b ("만족"+"은", "사과"+"는") */
+    static String josa(String word, String a, String b) {
+        if (word.isEmpty()) return a;
+        char c = word.charAt(word.length() - 1);
+        boolean tail = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 != 0 : true;
+        return word + (tail ? a : b);
+    }
+
+    /** 큰 단추인데 제목 아래에 작은 글씨가 한 줄 더 있는 것 (첫 화면 메뉴). sub 가 null 이면 한 줄. parent 에 붙여서 돌려준다. */
+    static LinearLayout menu(LinearLayout parent, String title, String sub, int kind, final Runnable action) {
+        Context c = parent.getContext();
+        LinearLayout b = column(c);
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        int fg = kind == BTN_PLAIN ? INK : 0xFFFFFFFF;
+        if (kind == BTN_PRIMARY) b.setBackground(pressable(c, ACCENT, ACCENT_DOWN, 10));
+        else if (kind == BTN_DANGER) b.setBackground(pressable(c, DANGER, DANGER_DOWN, 10));
+        else if (kind == BTN_GOOD) b.setBackground(pressable(c, GOOD, GOOD_DOWN, 10));
+        else b.setBackground(pressable(c, CHIP, CHIP_DOWN, 10));
+        int v = dp(c, sub == null ? 15 : 10);
+        b.setPadding(dp(c, 12), v, dp(c, 12), v);
+        TextView t = text(c, title, 16, true, fg);
+        t.setGravity(Gravity.CENTER);
+        b.addView(t);
+        if (sub != null) {
+            TextView s = text(c, sub, 12, false, fg);
+            s.setGravity(Gravity.CENTER);
+            s.setAlpha(0.92f);
+            b.addView(s);
+        }
+        click(b, action);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(c, 10);
+        parent.addView(b, lp);
+        return b;
+    }
+
+    /** say 와 같되 말풍선에 꼬리가 달려 있다 (그림 쪽을 가리킨다) */
+    static TextView balloon(LinearLayout parent, int res, String who, String words, int color) {
+        TextView t = say(parent, res, who, words, color);
+        Context c = t.getContext();
+        t.setBackground(new Balloon(c, color));
+        t.setPadding(dp(c, 12 + 10), dp(c, 10), dp(c, 12), dp(c, 10));
+        return t;
+    }
+
+    /** 꼬리 달린 말풍선 바탕: 둥근 네모의 왼쪽 아래에 세모 꼬리 */
+    static final class Balloon extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float r, tail, w;
+
+        Balloon(Context c, int color) {
+            r = dp(c, 14);
+            tail = dp(c, 10);
+            w = dp(c, 2);
+            fill.setColor(CARD);
+            fill.setStyle(Paint.Style.FILL);
+            edge.setColor(color);
+            edge.setStyle(Paint.Style.STROKE);
+            edge.setStrokeWidth(w);
+            edge.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override
+        public void draw(Canvas cv) {
+            Rect b = getBounds();
+            float l = b.left + tail + w / 2, t = b.top + w / 2, rt = b.right - w / 2, bt = b.bottom - w / 2;
+            float ty = Math.max(t + r + tail * 0.7f, bt - r - tail);      // 꼬리의 높이 (아래쪽)
+            Path p = new Path();
+            p.moveTo(l + r, t);
+            p.lineTo(rt - r, t);
+            p.quadTo(rt, t, rt, t + r);
+            p.lineTo(rt, bt - r);
+            p.quadTo(rt, bt, rt - r, bt);
+            p.lineTo(l + r, bt);
+            p.quadTo(l, bt, l, bt - r);
+            p.lineTo(l, ty + tail * 0.6f);
+            p.lineTo(b.left + w / 2, ty + tail * 0.9f);
+            p.lineTo(l, ty - tail * 0.6f);
+            p.lineTo(l, t + r);
+            p.quadTo(l, t, l + r, t);
+            p.close();
+            cv.drawPath(p, fill);
+            cv.drawPath(p, edge);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter cf) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

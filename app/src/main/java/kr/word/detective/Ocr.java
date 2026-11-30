@@ -1,6 +1,7 @@
 package kr.word.detective;
 
 import android.content.Context;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.net.Uri;
 
@@ -36,7 +37,14 @@ final class Ocr {
                             for (Text.Line line : block.getLines()) {
                                 Rect r = line.getBoundingBox();
                                 if (r == null) continue;
-                                boxes.add(new Lines.Box(line.getText(), r.left, r.top, r.right, r.bottom));
+                                // 사진이 기울었을 때를 위해 줄의 네 꼭짓점(실제 기울기와 글자 높이)도 넘긴다
+                                Point[] p = line.getCornerPoints();
+                                int[] xs = null, ys = null;
+                                if (p != null && p.length == 4) {
+                                    xs = new int[] {p[0].x, p[1].x, p[2].x, p[3].x};
+                                    ys = new int[] {p[0].y, p[1].y, p[2].y, p[3].y};
+                                }
+                                boxes.add(Lines.Box.of(line.getText(), r.left, r.top, r.right, r.bottom, xs, ys));
                             }
                         }
                         rec.close();

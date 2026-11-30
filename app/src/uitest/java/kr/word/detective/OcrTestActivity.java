@@ -34,7 +34,17 @@ public class OcrTestActivity extends Activity {
                 sb.append("words ").append(words.size()).append(" mode ").append(Lines.lastMode).append('\n');
                 for (Word w : words) sb.append(w.en).append(" = ").append(w.ko).append('\n');
                 for (String l : Lines.lastLines) sb.append("raw: ").append(l).append('\n');
-                for (Lines.Box x : Lines.lastBoxes) sb.append("box: ").append(x.left).append(',').append(x.top).append(',').append(x.right).append(',').append(x.bottom).append(" | ").append(x.text).append('\n');
+                java.util.List<Lines.Box> real = new java.util.ArrayList<Lines.Box>(Lines.lastBoxes), flat = new java.util.ArrayList<Lines.Box>();
+                for (Lines.Box x : real) {
+                    sb.append("box: ").append(x.left).append(',').append(x.top).append(',').append(x.right).append(',').append(x.bottom)
+                            .append(',').append(Math.round(x.slope * 10000)).append(',').append(x.cx).append(',').append(x.cy).append(',').append(x.h)
+                            .append(" | ").append(x.text).append('\n');
+                    flat.add(new Lines.Box(x.text, x.left, x.top, x.right, x.bottom));
+                }
+                // 견주기: 줄의 기울기를 쓰지 않고 반듯한 네모만으로 묶었을 때 (1.0.10 까지의 방식)
+                StringBuilder old = new StringBuilder();
+                for (Word w : Lines.fromBoxes(flat)) old.append(w.en).append(" = ").append(w.ko).append(" | ");
+                sb.append("flat: ").append(old).append('\n');
             }
             if (out != null) {
                 try {
@@ -46,7 +56,7 @@ public class OcrTestActivity extends Activity {
                 }
             }
             for (String l : sb.toString().split("\n")) {
-                if (l.startsWith("box: ")) continue;
+                if (l.startsWith("box: ") || l.startsWith("flat: ")) continue;
                 page.addView(Ui.text(this, l, l.startsWith("raw: ") ? 11 : 13, false, l.startsWith("raw: ") ? Ui.SUB : Ui.INK));
             }
         });

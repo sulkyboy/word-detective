@@ -105,7 +105,9 @@ public final class Data {
                 if (k > 0) b.append(',');
                 b.append("\n{\"en\":").append(Json.quote(w.en)).append(",\"ko\":").append(Json.quote(w.ko))
                         .append(",\"right\":").append(w.right).append(",\"wrong\":").append(w.wrong)
-                        .append(",\"miss\":").append(w.miss).append('}');
+                        .append(",\"miss\":").append(w.miss);
+                if (!w.rel.isEmpty()) b.append(",\"rel\":").append(Json.quote(w.rel));
+                b.append('}');
             }
             b.append("]}");
         }
@@ -143,6 +145,7 @@ public final class Data {
                 w.right = num(wm, "right", 0);
                 w.wrong = num(wm, "wrong", 0);
                 w.miss = num(wm, "miss", 0) & 7;
+                w.rel = Json.str(wm, "rel");
                 if (!w.en.isEmpty()) d.words.add(w);
             }
             x.decks.add(d);

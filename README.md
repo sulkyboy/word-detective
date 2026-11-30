@@ -39,6 +39,8 @@
 - `main`에 올리면 GitHub Actions가 설치 파일(word-detective.apk)을 만들어 `apk` 브랜치에 올리고, 앱이 거기서 새 버전을 받는다(`Updater.java`). 그래서 저장소는 공개
 - 로컬 시험: `javac -d /tmp/wd app/src/main/java/kr/word/detective/core/*.java test/T.java && (cd test && java -cp /tmp/wd T)`
 - 사진 인식 규칙(`core/Lines.java`): ① [번호 3~4자리] [영어 단어] … [한글 뜻] 줄(사용자가 쓰는 교재 기준, 사용자 요청) ② 예문이 딸린 교재는 왼쪽 칸의 문제 단어와 같은 줄 오른쪽 칸의 뜻 ③ 그 밖에는 줄마다 영어–뜻 짝. 시험 자료 `test/boxes_*.txt` 는 시험 그림(`tools/ocr_test*.jpg`, 직접 만든 내용)을 실제 ML Kit 에 넣어 얻은 덩어리들
+- 기울여 찍은 사진: ML Kit 가 주는 줄의 네 꼭짓점으로 기울기·가운데·글자 높이를 구해(`Lines.Box.of`), 근처 긴 줄들의 기울기만큼 편 높이로 같은 줄을 묶는다(`rows`, `measureTilt`). 줄을 감싸는 반듯한 네모만 쓰면 긴 줄의 네모가 부풀어 예문 해석·파생어가 뜻 자리에 걸린다(실제로 겪은 문제). 시험 그림 `tools/ocr_test4.jpg`
+- 파생어 줄("⊕ satisfaction ⓝ 만족")은 뜻으로 쓰지 않고 `Word.rel` 에 따로 둔다. 답을 확인할 때 "'만족'은 satisfaction의 뜻" 안내에 쓴다 (`Judge.relatedFor`). 교재에 실리지 않은 낱말은 알려 줄 수 없다(앱에 사전이 없음)
 - 사용자가 보낸 교재 사진은 저장소에 올리지 않는다(교재 지면)
 
 ## 앞으로 할 일

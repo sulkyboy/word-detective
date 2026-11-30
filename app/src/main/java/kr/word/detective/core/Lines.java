@@ -11,14 +11,39 @@ import java.util.regex.Pattern;
 public final class Lines {
     private Lines() {}
 
-    /** 사진 속 글자 한 줄과 그 위치 */
+    /**
+     * 사진 속 글자 한 줄과 그 위치.
+     * left~bottom 은 줄을 감싸는 반듯한 네모다. 사진이 기울면 긴 줄일수록 이 네모가 위아래로 부풀어 다른 줄과 겹치므로,
+     * 줄 묶기에는 글자 줄의 실제 기울기(slope)·가운데(cx, cy)·글자 높이(h)를 쓴다.
+     */
     public static final class Box {
         public final String text;
         public final int left, top, right, bottom;
+        /** 줄의 기울기: 오른쪽으로 1 갈 때 아래로 내려가는 양 */
+        public final double slope;
+        public final int cx, cy, h;
+        double tilt;      // 이 줄 근처의 사진 기울기 (rows 에서 잰다)
+
         public Box(String text, int left, int top, int right, int bottom) {
-            this.text = text; this.left = left; this.top = top; this.right = right; this.bottom = bottom;
+            this(text, left, top, right, bottom, 0, (left + right) / 2, (top + bottom) / 2, bottom - top);
         }
-        int mid() { return (top + bottom) / 2; }
+
+        public Box(String text, int left, int top, int right, int bottom, double slope, int cx, int cy, int h) {
+            this.text = text; this.left = left; this.top = top; this.right = right; this.bottom = bottom;
+            this.slope = slope; this.cx = cx; this.cy = cy; this.h = h;
+        }
+
+        /** 네 꼭짓점(왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래 — 글자가 읽히는 방향 기준)으로 만든다 */
+        public static Box of(String text, int left, int top, int right, int bottom, int[] xs, int[] ys) {
+            if (xs == null || ys == null || xs.length != 4 || ys.length != 4) return new Box(text, left, top, right, bottom);
+            double dx = xs[1] - xs[0], dy = ys[1] - ys[0];
+            if (dx <= 0 || Math.abs(dy) > dx * 0.5) return new Box(text, left, top, right, bottom);     // 세로로 선 글자 따위: 네모 그대로
+            int h = (int) Math.round(Math.hypot(xs[3] - xs[0], ys[3] - ys[0]));
+            if (h <= 0) return new Box(text, left, top, right, bottom);
+            return new Box(text, left, top, right, bottom, dy / dx, (xs[0] + xs[1] + xs[2] + xs[3]) / 4, (ys[0] + ys[1] + ys[2] + ys[3]) / 4, h);
+        }
+
+        int mid() { return cy; }
     }
 
     /**
@@ -38,7 +63,7 @@ public final class Lines {
             lines.add(s.toString());
         }
         // 첫 번째 기준: 왼쪽부터 [번호] [영어 단어] 가 있고 그 오른쪽에 한글 뜻이 있는 줄
-        List<Hit> hits = numbered(rows);
+        List<Hit> hits = numbered(rows, boxes);
         boolean byNumber = hits.size() >= 2;
         // 두 번째 기준(예문이 딸린 교재): 왼쪽 칸의 문제 단어. 번호가 잘렸거나 안 읽힌 단어를 채운다
         if (hasSentences(boxes)) {
@@ -56,6 +81,7 @@ public final class Lines {
             Collections.sort(hits, new Comparator<Hit>() {
                 public int compare(Hit x, Hit y) { return x.row - y.row; }
             });
+            attachRelated(hits, rows);
             List<Word> w = new ArrayList<Word>();
             for (Hit h : hits) w.add(h.word);
             lastLines = lines;
@@ -67,21 +93,24 @@ public final class Lines {
         return out;
     }
 
-    /** 같은 높이의 덩어리끼리 한 줄로 묶는다 (세로로 절반 이상 겹치면 같은 줄). 줄 안에서는 왼쪽부터. */
+    /**
+     * 같은 높이의 덩어리끼리 한 줄로 묶는다. 줄 안에서는 왼쪽부터.
+     * 사진이 기울어 있으면 오른쪽 칸이 왼쪽 칸보다 위나 아래로 밀리므로, 근처 긴 줄들의 기울기만큼 편 높이로 견준다:
+     * 한 덩어리의 가운데를 그 기울기대로 옆으로 옮겼을 때, 다른 덩어리의 가운데와 글자 높이의 절반 안에 있으면 같은 줄.
+     */
     static List<List<Box>> rows(List<Box> boxes) {
+        measureTilt(boxes);
         List<Box> sorted = new ArrayList<Box>(boxes);
         Collections.sort(sorted, new Comparator<Box>() {
-            public int compare(Box a, Box b) { return a.mid() - b.mid(); }
+            public int compare(Box a, Box b) { return Double.compare(a.cy - a.tilt * a.cx, b.cy - b.tilt * b.cx); }
         });
         List<List<Box>> rows = new ArrayList<List<Box>>();
         for (Box b : sorted) {
             List<Box> hit = null;
             for (int i = rows.size() - 1; i >= 0 && i >= rows.size() - 3 && hit == null; i--) {
                 for (Box o : rows.get(i)) {
-                    int overlap = Math.min(b.bottom, o.bottom) - Math.max(b.top, o.top);
-                    int small = Math.min(b.bottom - b.top, o.bottom - o.top);
                     boolean apart = b.right <= o.left || o.right <= b.left;     // 옆으로 나란한 것만 (위아래로 겹친 글은 다른 줄)
-                    if (small > 0 && overlap * 2 >= small && apart) { hit = rows.get(i); break; }
+                    if (apart && level(b, o) * 2 <= Math.max(b.h, o.h) && Math.max(b.h, o.h) > 0) { hit = rows.get(i); break; }
                 }
             }
             if (hit == null) { hit = new ArrayList<Box>(); rows.add(hit); }
@@ -93,6 +122,29 @@ public final class Lines {
             });
         }
         return rows;
+    }
+
+    /** 두 덩어리의 높이 차이 (사진의 기울기를 편 뒤) */
+    private static double level(Box a, Box b) {
+        double s = (a.tilt + b.tilt) / 2;
+        return Math.abs(b.cy - (a.cy + s * (b.cx - a.cx)));
+    }
+
+    /** 덩어리마다 그 근처의 사진 기울기를 잰다: 세로로 가까운 긴 줄 일곱 개의 기울기 가운데값 (짧은 덩어리의 기울기는 믿을 수 없다) */
+    private static void measureTilt(List<Box> boxes) {
+        final List<Box> longs = new ArrayList<Box>();
+        for (Box b : boxes) if (b.h > 0 && b.right - b.left >= b.h * 4) longs.add(b);
+        for (final Box b : boxes) {
+            if (longs.isEmpty()) { b.tilt = 0; continue; }
+            List<Box> near = new ArrayList<Box>(longs);
+            Collections.sort(near, new Comparator<Box>() {
+                public int compare(Box x, Box y) { return Math.abs(x.cy - b.cy) - Math.abs(y.cy - b.cy); }
+            });
+            List<Double> ss = new ArrayList<Double>();
+            for (int i = 0; i < near.size() && i < 7; i++) ss.add(near.get(i).slope);
+            Collections.sort(ss);
+            b.tilt = ss.get(ss.size() / 2);
+        }
     }
 
     /** 영어 문장(낱말 5개 이상)이 두 줄 넘게 있으면 예문이 딸린 교재로 본다 */
@@ -111,7 +163,8 @@ public final class Lines {
     private static final class Hit {
         final Word word;
         final int row;
-        Hit(Word word, int row) { this.word = word; this.row = row; }
+        final Box head;      // 문제 단어가 적힌 덩어리
+        Hit(Word word, int row, Box head) { this.word = word; this.row = row; this.head = head; }
     }
 
     private static final Pattern NUMBER_HEAD = Pattern.compile("^[^0-9]{0,8}?\\d{3,4}[\\)\\].:]?\\s*(.*)$");
@@ -121,7 +174,7 @@ public final class Lines {
      *   "3036 measure   ⓥ 측정하다, 재다"  →  measure = 측정하다, 재다
      * 번호 앞의 체크 칸(□)이 '그'·'ㅁ'·'D' 따위로 읽힌 것은 건너뛴다. 예문·해석·발음기호·파생어 줄에는 번호가 없어서 걸리지 않는다.
      */
-    private static List<Hit> numbered(List<List<Box>> rows) {
+    private static List<Hit> numbered(List<List<Box>> rows, List<Box> all) {
         List<Hit> out = new ArrayList<Hit>();
         for (int r = 0; r < rows.size(); r++) {
             List<Box> row = rows.get(r);
@@ -150,9 +203,81 @@ public final class Lines {
             StringBuilder rest = new StringBuilder();
             for (int k = headBox + 1; k < row.size(); k++) rest.append("  ").append(row.get(k).text);
             String ko = meaningOnly(rest.toString());
-            if (!ko.isEmpty()) out.add(new Hit(new Word(en, ko), r));
+            Box head = row.get(headBox), first = null;      // first: 같은 줄에서 한글이 든 첫 덩어리
+            for (int k = headBox + 1; k < row.size() && first == null; k++) if (firstHangul(row.get(k).text) >= 0) first = row.get(k);
+            boolean wrong = first != null && sentence(first.text);                  // 예문의 해석이 걸렸다
+            boolean weak = first != null && !wrong && !meaningLike(first.text);     // 영어 낱말 뒤에 한글이 오는 덩어리(파생어 줄 따위)
+            if (ko.isEmpty() || wrong || weak) {
+                // 같은 줄에서 뜻을 못 찾았거나 엉뚱한 줄이 걸렸다: 단어 오른쪽에서 높이가 가장 가까운 '뜻 모양' 줄을 찾는다
+                Box best = null;
+                double bestGap = 0;
+                for (Box b : all) {
+                    if (b.left < head.right || !meaningLike(b.text) || sentence(b.text) || meaningOnly(b.text).isEmpty()) continue;
+                    double gap = level(head, b);
+                    if (gap > Math.max(head.h, b.h)) continue;
+                    if (best == null || gap < bestGap) { best = b; bestGap = gap; }
+                }
+                ko = best != null ? meaningOnly(best.text) : wrong ? "" : ko;
+            }
+            if (!ko.isEmpty()) out.add(new Hit(new Word(en, ko), r, head));
         }
         return out;
+    }
+
+    /** 뜻이 적힌 줄의 모양: 품사 표시(ⓝ ⓥ 가 '@', '(n)' 따위로 읽힌 것) 몇 글자 뒤에 바로 한글이 온다. 영어 낱말이 먼저 나오면 아니다 */
+    private static boolean meaningLike(String text) {
+        int h = firstHangul(text);
+        return h >= 0 && h <= 4 && !Pattern.compile("[A-Za-z]{2,}").matcher(text.substring(0, h)).find();
+    }
+
+    /**
+     * 파생어 줄("⊕ satisfaction ⓝ 만족  satisfactory ⓐ 만족스러운")에서 낱말–뜻 짝들을 떼어 낸다. 그런 줄이 아니면 빈 목록.
+     * 예문(영어 낱말이 여럿이고 한글이 없음)과 해석(한글이 먼저)은 걸리지 않는다.
+     */
+    static List<Word> related(String raw) {
+        List<Word> out = new ArrayList<Word>();
+        String t = raw.trim();
+        int[] hw = headWord(t);
+        if (hw == null || hw[0] > 3 || firstHangul(t) < 0 || sentence(t)) return out;
+        List<String> keep = lastLines;
+        List<String> one = new ArrayList<String>();
+        one.add(t.substring(hw[0]).replaceFirst("^[A-Za-z0-9]\\s+(?=[A-Za-z]{2,})", ""));      // ⊕ 가 'O'·'e' 한 글자로 읽힌 것
+        List<Word> ws = fromLines(one);
+        lastLines = keep;
+        for (Word w : ws) {
+            // 뜻이 세 낱말을 넘거나, 이름 뒤에 '○○은/는/이/가' 가 오면 낱말 뜻이 아니라 문장이다 (이름으로 시작하는 해석: "Miller 선장은 겨울마다 …")
+            String[] kw = w.ko.split(" ");
+            if (w.ko.isEmpty() || w.en.split(" ").length > 3 || kw.length > 3) continue;
+            if (Character.isUpperCase(w.en.charAt(0)) && kw.length >= 2 && kw[0].matches(".+[은는이가]$")) continue;
+            if (w.en.matches(".*[a-z][A-Z].*")) w.en = w.en.toLowerCase(java.util.Locale.US);      // "meaSurement" 처럼 잘못 읽힌 대문자
+            out.add(w);
+        }
+        return out;
+    }
+
+    /** 찾은 단어마다, 그 아래(다음 단어 전까지)에 실린 파생어들을 붙여 둔다 — 답을 확인할 때 "'만족'은 satisfaction" 처럼 알려 주려고 */
+    private static void attachRelated(List<Hit> hits, List<List<Box>> rows) {
+        for (int i = 0; i < hits.size(); i++) {
+            Hit h = hits.get(i);
+            int end = i + 1 < hits.size() ? hits.get(i + 1).row : Math.min(rows.size(), h.row + 7);
+            StringBuilder rel = new StringBuilder();
+            for (int r = h.row; r < end; r++) {
+                for (Box b : rows.get(r)) {
+                    if (b == h.head || (h.head != null && b.left < h.head.right)) continue;
+                    for (Word w : related(b.text)) {
+                        if (w.en.equalsIgnoreCase(h.word.en)) continue;
+                        rel.append(rel.length() > 0 ? "|" : "").append(w.en.replace('|', ' ').replace('=', ' ')).append('=').append(w.ko.replace('|', ' ').replace('=', ' '));
+                    }
+                }
+            }
+            h.word.rel = rel.toString();
+        }
+    }
+
+    /** 낱말 뜻이 아니라 문장(예문의 해석)처럼 보이는지: 세 낱말 이상이고 마침표·물음표·느낌표로 끝난다 */
+    private static boolean sentence(String raw) {
+        String t = raw.trim();
+        return t.matches(".*[.?!。][\"'”’)]*$") && t.split("\\s+").length >= 3;
     }
 
     /** 교재 모양: 왼쪽 칸에서 시작하는 짧은 영어(문제 단어)와, 같은 줄 오른쪽의 한글 뜻 */
@@ -187,11 +312,12 @@ public final class Lines {
                 if (hw == null) break;
                 String en = english(text.substring(hw[0], hw[1]));
                 if (en.isEmpty() || isHeader(en) || en.split(" ").length > 3) break;
+                if (SECTIONS.contains("|" + en.toLowerCase(java.util.Locale.US) + "|")) break;      // 구역 이름 (Idioms, Advanced …)
                 // 뜻: 같은 줄에서 오른쪽 칸에 있는 덩어리들의 처음 한글부터 (왼쪽 칸에 붙어 있는 한글은 쪽 아래 책 이름 따위)
                 StringBuilder rest = new StringBuilder();
                 for (int k = i + 1; k < row.size(); k++) if (row.get(k).left > limit) rest.append("  ").append(row.get(k).text);
                 String ko = meaningOnly(rest.toString());
-                if (!ko.isEmpty()) { out.add(new Hit(new Word(en, ko), r)); above = b; }
+                if (!ko.isEmpty()) { out.add(new Hit(new Word(en, ko), r, b)); above = b; }
                 break;
             }
         }
@@ -247,6 +373,8 @@ public final class Lines {
     /** 마지막으로 사진을 어떤 모양으로 보았는지 (시험 화면에서 확인용) */
     public static String lastMode = "";
 
+    // 교재에서 단어들 사이에 끼어 있는 구역 이름 (번호가 없는 줄일 때만 건너뛴다)
+    private static final String SECTIONS = "|idioms|idiom|advanced|basic|intermediate|essential|review|phrases|";
     // 단어장 맨 위에 흔히 있는 제목 줄의 첫 낱말
     private static final String HEADERS = "|day|unit|lesson|chapter|part|step|name|class|date|score|no|word|words|test|voca|vocabulary|english|korean|meaning|";
 

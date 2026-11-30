@@ -50,6 +50,7 @@ public class StudyActivity extends SubActivity {
     private boolean answered, lastRight, hintShown, listening, timedOut;
     private int voiceTries, pendingVoice;
     private String note, heardText, draft = "";
+    private String lastAnswer = "";       // 방금 답한 말 (뜻을 묻는 문제에서 정확한 뜻을 알려 줄 때 쓴다)
     private EditText typed;
     private TextView timerText;
 
@@ -283,6 +284,26 @@ public class StudyActivity extends SubActivity {
         lr.setGravity(Gravity.CENTER);
         lr.addView(Ui.chip(this, "🔊 다시 듣기", false, () -> speaker.say(w.en, null)));
         fb.addView(lr, Ui.below(this, 10));
+        if (q.type == Quiz.A && !lastAnswer.isEmpty()) {
+            String said = lastAnswer.replaceAll("\\s+", " ").trim();
+            StringBuilder tip = new StringBuilder();
+            // "만족"이라고 답해도 맞게 쳐 주되, 정확한 뜻을 알려 준다
+            if (lastRight && !Judge.exact(w.ko, said)) tip.append("'").append(said).append("'도 맞은 것으로 했어요. 정확한 뜻은 '").append(w.ko).append("'예요.");
+            // 답한 말이 교재에 함께 실린 다른 낱말의 뜻이면 그것도 알려 준다
+            List<String> rel = Judge.relatedFor(w, said);
+            if (!rel.isEmpty() && !Judge.exact(w.ko, said)) {
+                StringBuilder names = new StringBuilder();
+                for (String r : rel) names.append(names.length() > 0 ? " 또는 " : "").append(r);
+                tip.append(tip.length() > 0 ? "\n" : "").append(Ui.josa("'" + said + "'", "은 ", "는 ")).append(names).append("의 뜻이에요.");
+            }
+            if (tip.length() > 0) {
+                TextView tv = Ui.text(this, tip.toString(), 14, true, 0xFF8A5A00);
+                tv.setBackground(Ui.round(this, 0xFFFFF4D6, 12));
+                tv.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+                tv.setLineSpacing(Ui.dp(this, 3), 1f);
+                fb.addView(tv, Ui.below(this, 10));
+            }
+        }
         if (!lastRight) {
             TextView keep = Ui.note(this, "이 문제는 '틀린 문제 따로 공부하기'에 넣어 뒀어요.");
             keep.setGravity(Gravity.CENTER);
@@ -394,6 +415,7 @@ public class StudyActivity extends SubActivity {
         voiceTries = 0;
         note = heardText = null;
         draft = "";
+        lastAnswer = "";
         render();
     }
 
@@ -401,6 +423,7 @@ public class StudyActivity extends SubActivity {
     private void check(Quiz.Q q) {
         String text = typed == null ? draft : typed.getText().toString();
         if (text.trim().isEmpty()) return;
+        lastAnswer = text.trim();
         List<String> one = Arrays.asList(text);
         boolean ok = q.type == Quiz.A ? Judge.meaning(q.word.ko, one)
                 : q.type == Quiz.B ? Judge.english(q.word.en, one)
@@ -427,6 +450,11 @@ public class StudyActivity extends SubActivity {
             }
             Quiz.Q q = qs.get(idx);
             boolean ok = q.type == Quiz.A ? Judge.meaning(q.word.ko, heard) : Judge.english(q.word.en, heard);
+            lastAnswer = heard.get(0);
+            if (ok && q.type == Quiz.A) {       // 여러 후보 가운데 맞은 것을 답한 말로 본다 (정확히 맞은 후보가 있으면 그것)
+                for (String h : heard) if (Judge.meaning(q.word.ko, Arrays.asList(h))) { lastAnswer = h; break; }
+                for (String h : heard) if (Judge.exact(q.word.ko, h)) { lastAnswer = h; break; }
+            }
             if (ok) { answer(true); return; }
             // 음성 인식이 잘못 들었을 수 있으니 한 번은 다시 말할 기회를 준다
             if (voiceTries == 0) {
