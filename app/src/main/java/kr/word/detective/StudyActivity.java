@@ -254,11 +254,11 @@ public class StudyActivity extends SubActivity {
             }
             showHint(q);       // 이미 본 힌트는 다시 눌러도 수가 줄지 않는다
         });
+        ab.addView(letter, Ui.below(this, 12));       // 글자가 줄바꿈되지 않게 가로로 꽉 채운다
         LinearLayout tools = Ui.line(this);
-        tools.setGravity(Gravity.CENTER_VERTICAL);
-        tools.addView(letter, Ui.fill());
-        tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)), Ui.after(this, 10));
-        ab.addView(tools, Ui.below(this, 12));
+        tools.setGravity(Gravity.CENTER);
+        tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)));
+        ab.addView(tools, Ui.below(this, 10));
     }
 
     private void renderFeedback(LinearLayout page, Quiz.Q q) {
