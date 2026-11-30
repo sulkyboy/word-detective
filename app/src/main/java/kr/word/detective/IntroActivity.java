@@ -310,7 +310,10 @@ public class IntroActivity extends Activity {
         return name + (tail ? a : b);
     }
 
-    private void dropCard(String text, float fx, long delay) {
+    private void dropCard(String text, float fx, long delay) { dropCard(text, fx, 0.42f, delay); }
+
+    /** 쪽지가 위에서 떨어져 (fx, fy) 자리에 놓인다 */
+    private void dropCard(String text, float fx, float fy, long delay) {
         card.animate().cancel();
         card.setText(text);
         card.setMaxWidth((int) (W * 0.62f));
@@ -321,7 +324,7 @@ public class IntroActivity extends Activity {
         card.setScaleX(1f);
         card.setScaleY(1f);
         card.setAlpha(1f);
-        card.animate().y(H * 0.42f - card.getMeasuredHeight() / 2f).rotation(3f).setStartDelay(delay).setDuration(1100).setInterpolator(new BounceInterpolator()).start();
+        card.animate().y(H * fy - card.getMeasuredHeight() / 2f).rotation(3f).setStartDelay(delay).setDuration(1100).setInterpolator(new BounceInterpolator()).start();
     }
 
     /** 편지 봉투가 하늘에서 떨어진다 */
@@ -385,10 +388,10 @@ public class IntroActivity extends Activity {
                 return 6000;
             case 4:
                 caption.setText("그때, 편지 한 통이 날아왔다.\n괴도 가족이 보낸 편지였다!");
-                put(hero, 0.20f);
-                above(bang, hero, 0.20f, "!", 1500);
-                dropLetter(0.66f, 0.20f, 200);
-                later(1700, () -> dropCard("쪼꼬는 우리가 데리고 있다!\n우리 문제를 맞히면\n위치 단서를 하나씩 주마.\n단서 " + Data.CLUES + "개를 모으면\n우리를 찾을 수 있을 거다.\n— 괴도 가족", 0.66f, 0));
+                // 아직 울고 있는 모습 위로 편지가 날아온다 (얼굴이 가려지지 않게 편지 내용은 아래쪽에)
+                photo.setAlpha(1f);
+                dropLetter(0.78f, 0.12f, 200);
+                later(1700, () -> dropCard("쪼꼬는 우리가 데리고 있다!\n우리 문제를 맞히면\n위치 단서를 하나씩 주마.\n단서 " + Data.CLUES + "개를 모으면\n우리를 찾을 수 있을 거다.\n— 괴도 가족", 0.5f, 0.74f, 0));
                 return 7500;
             case 5:
                 caption.setText(josa(kid, "은", "는") + " 눈물을 닦았다.\n\"탐정이 되어 쪼꼬를 찾겠어!\"");

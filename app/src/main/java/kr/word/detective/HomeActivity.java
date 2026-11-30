@@ -89,9 +89,9 @@ public class HomeActivity extends Activity {
                     + "개를 모으면 우리를 찾을 수 있다. 앞으로 " + (Data.CLUES - clues) + "개 남았다. 하하하!", Ui.DANGER);
         }
 
-        // 메뉴: 수사하기 → 괴도와의 대결 → 틀린 문제 따로 공부하기 (셋 다 파랑 바탕에 흰 글씨), 수사 기록, 설정
+        // 메뉴: 수사하기 → 괴도와의 마지막 대결 → 틀린 문제 따로 공부하기 (셋 다 파랑 바탕에 흰 글씨), 수사 기록, 설정
         Ui.menu(page, "수사하기(단어장 추가와 문제풀기)", "현재 단어장 " + d.decks.size() + "개", Ui.BTN_PRIMARY, () -> open(DecksActivity.class));
-        Ui.menu(page, d.bossOpen() ? (d.bossWon ? "괴도와의 대결 (다시 하기)" : "괴도와의 대결") : "🔒 괴도와의 대결", "(단어 맞추기)", Ui.BTN_PRIMARY, () -> {
+        Ui.menu(page, d.bossOpen() ? (d.bossWon ? "괴도와의 마지막 대결 (다시 하기)" : "괴도와의 마지막 대결") : "🔒 괴도와의 마지막 대결", "쪼꼬를 데려오자", Ui.BTN_PRIMARY, () -> {
             if (!d.bossOpen()) {
                 Toast.makeText(this, "괴도의 위치 단서 " + Data.CLUES + "개를 모으면 열려요. 아직 " + (Data.CLUES - clues) + "개 모자라요.", Toast.LENGTH_SHORT).show();
                 return;
