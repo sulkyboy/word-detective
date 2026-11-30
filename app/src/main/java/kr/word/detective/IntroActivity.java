@@ -299,7 +299,7 @@ public class IntroActivity extends Activity {
         }
         next.setText(n >= last ? end : "다음  ▶");
         Ui.style(next, n >= last ? Ui.BTN_GOOD : Ui.BTN_PRIMARY);
-        if (n < last) handler.postDelayed(auto, hold);
+        if (n < last && !App.uiTest()) handler.postDelayed(auto, hold);     // 화면 확인용 빌드에서는 저절로 넘기지 않는다
     }
 
     /** 이름 뒤에 붙는 조사: 받침이 있으면 a, 없으면 b ("나은"+"은", "민지"+"는") */
@@ -433,13 +433,13 @@ public class IntroActivity extends Activity {
                 return 6000;
             default:
                 if (d.bossOpen()) {
-                    caption.setText("괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았다!\n" + d.heroName() + ": \"단서를 참고로 괴도의 위치를 찾을 수 있어!\"");
+                    caption.setText("괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았다!\n\"단서를 참고로 괴도의 위치를 찾을 수 있어!\"");
                     put(heroHappy, 0.5f);
                     bob(heroHappy, 10, 360, 0);
                     above(bang, heroHappy, 0.5f, "!", 300);
                     return 0;
                 }
-                caption.setText("괴도아빠: \"여기까지! 쪼꼬를 찾고 싶으면 단서를 더 모아 오너라.\"\n괴도의 위치 단서 " + clues + " / " + Data.CLUES + "개  (앞으로 " + (Data.CLUES - clues) + "개)");
+                caption.setText("괴도아빠: \"여기까지! 단서를 더 모아 오너라.\"\n괴도의 위치 단서 " + clues + " / " + Data.CLUES + "  (앞으로 " + (Data.CLUES - clues) + "개)");
                 put(hero, 0.20f);
                 put(dog, 0.46f);
                 put(thief, 0.80f);
@@ -479,34 +479,34 @@ public class IntroActivity extends Activity {
         title.setText("괴도의 위치를 찾았다");
         switch (n) {
             case 0:
-                caption.setText(d.heroName() + ": \"괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았어.\n단서를 참고로 괴도의 위치를 찾을 수 있어!\"");
+                caption.setText(d.heroName() + ": \"단서 " + Data.CLUES + "개를 모두 모았어.\n단서를 참고로 괴도의 위치를 찾을 수 있어!\"");
                 put(hero, 0.28f);
                 dropCard("🔎 괴도의 위치 단서\n" + Data.CLUES + "개", 0.68f, 300);
                 above(bang, hero, 0.28f, "!", 1300);
                 return 5200;
             case 1:
                 caption.setText("단서가 가리킨 곳은…\n괴도 가족의 비밀 아지트!");
-                put(thief, 0.46f);
-                put(sis, 0.64f);
-                put(dog, 0.80f);
+                put(thief, 0.36f);
+                put(sis, 0.55f);
+                put(dog, 0.76f);
                 put(mom, 0.93f);
                 put(hero, -0.25f);
-                walk(hero, 0.13f, 300, 1400);
+                walk(hero, 0.10f, 300, 1400);
                 bob(dog, 12, 220, 1500);
-                above(bubble, dog, 0.80f, "멍멍!", 1700);
-                above(bang, thief, 0.46f, "?!", 1900);
+                above(bubble, dog, 0.76f, "멍멍!", 1700);
+                above(bang, thief, 0.36f, "?!", 1900);
                 return 5600;
             default:
-                caption.setText("괴도아빠: \"여기까지 찾아오다니! 좋다, 마지막 대결이다.\n우리 셋이 내는 " + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면 쪼꼬를 돌려주마!\"");
-                put(hero, 0.13f);
-                put(thief, 0.46f);
-                put(sis, 0.64f);
-                put(dog, 0.80f);
+                caption.setText("괴도아빠: \"여기까지 찾아오다니! 마지막 대결이다.\n" + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면 쪼꼬를 돌려주마!\"");
+                put(hero, 0.10f);
+                put(thief, 0.36f);
+                put(sis, 0.55f);
+                put(dog, 0.76f);
                 put(mom, 0.93f);
                 bob(thief, 6, 170, 0);
                 bob(sis, 6, 170, 60);
                 bob(mom, 6, 170, 120);
-                above(bubble, thief, 0.46f, "덤벼라!", 300);
+                above(bubble, thief, 0.36f, "덤벼라!", 300);
                 return 0;
         }
     }
@@ -517,15 +517,15 @@ public class IntroActivity extends Activity {
         switch (n) {
             case 0:
                 caption.setText("괴도 가족: \"크으윽… 우리가 졌다!\"");
-                put(hero, 0.14f);
-                put(thief, 0.46f);
-                put(sis, 0.64f);
-                put(dog, 0.80f);
+                put(hero, 0.10f);
+                put(thief, 0.36f);
+                put(sis, 0.55f);
+                put(dog, 0.76f);
                 put(mom, 0.93f);
                 shake(thief, 0);
                 shake(sis, 40);
                 shake(mom, 80);
-                above(bubble, thief, 0.46f, "이럴 수가!", 300);
+                above(bubble, thief, 0.36f, "이럴 수가!", 300);
                 return 4600;
             case 1:
                 caption.setText("쪼꼬가 달려온다!\n\"멍멍! 멍!\"");

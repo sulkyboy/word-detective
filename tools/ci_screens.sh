@@ -188,6 +188,8 @@ print(next((k.replace(" ", "%s") for k, v in pairs.items() if v in texts), ""))
 PY
 }
 
+giveup() { scroll_to "모르겠어요"; tap "모르겠어요"; }
+
 scenes() {   # 만화 장면을 [다음]으로 넘기며 찍는다 ($1 = 파일 이름 머리, $2 = 마지막 단추 글자)
   for k in 0 1 2 3 4 5 6 7; do
     shot "$1_scene$k" 1.8
@@ -235,7 +237,7 @@ for step in $(seq 1 16); do
   if [ $n -eq 1 ]; then tap "쪼꼬의 단어힌트"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.5; fi
   if [ -n "$ans" ]; then
     tap_edit; sleep 0.6; adb shell input text "$ans"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.2; tap "확인"
-  else tap "모르겠어요"
+  else giveup
   fi
 done
 swipe_up;                shot 21_result_fail_bottom 1.5
@@ -248,7 +250,7 @@ adb shell input keyevent KEYCODE_BACK
 # ---- 5) 80% 이상으로 통과 → 단서 + 쪼꼬 만남 (마지막 문제로 건너뛰는 시험용 길)
 seed "$OUT/seed.json"
 start StudyActivity --el deck 2 --ei testRight 5;   shot 40_last_question 2
-tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+giveup; sleep 1.5; tap "결과 보기"
 scenes 41_clue "좋아, 다음 단서도 찾자!"
 tap "좋아, 다음 단서도 찾자!";   shot 42_result_pass 2.5
 swipe_up;                shot 42b_result_pass_bottom 1.5
@@ -256,7 +258,7 @@ adb shell input keyevent KEYCODE_BACK
 start HomeActivity;      shot 43_home_after_clue 2.5
 # 같은 단어장을 다시 통과 → 받고 보니 이미 가진 단서
 start StudyActivity --el deck 2 --ei testRight 5;   sleep 2
-tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+giveup; sleep 1.5; tap "결과 보기"
 scenes 44_dup "다른 단어장으로 가자!"
 tap "다른 단어장으로 가자!";     shot 45_result_dup 2.5
 adb shell input keyevent KEYCODE_BACK
@@ -265,7 +267,7 @@ adb shell input keyevent KEYCODE_BACK
 seed "$OUT/seed_99.json"
 start HomeActivity;      shot 50_home_99 2.5
 start StudyActivity --el deck 2 --ei testRight 5;   sleep 2
-tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+giveup; sleep 1.5; tap "결과 보기"
 scenes 51_clue100 "괴도를 찾으러 가기!"
 tap "괴도를 찾으러 가기!"
 scenes 52_found "대결 시작!"
@@ -276,10 +278,10 @@ seed "$OUT/seed_100.json"
 start HomeActivity;      shot 54_home_100 2.5
 swipe_up;                shot 54b_home_100_bottom 1.5
 start StudyActivity --ez boss true --ei testRight 10;   sleep 2
-tap "모르겠어요"; sleep 1.5; tap "결과 보기";   shot 55_boss_lost 2.5
+giveup; sleep 1.5; tap "결과 보기";   shot 55_boss_lost 2.5
 adb shell input keyevent KEYCODE_BACK
 start StudyActivity --ez boss true --ei testRight 29;   sleep 2
-tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+giveup; sleep 1.5; tap "결과 보기"
 scenes 56_win "쪼꼬야, 집에 가자!"
 tap "쪼꼬야, 집에 가자!";  shot 57_boss_won 2.5
 adb shell input keyevent KEYCODE_BACK

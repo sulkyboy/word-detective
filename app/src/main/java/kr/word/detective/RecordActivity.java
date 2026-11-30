@@ -39,7 +39,7 @@ public class RecordActivity extends SubActivity {
         row(sum, "전체 단어", all.size() + "개");
         row(sum, "한 번 이상 풀어 본 단어", tried + "개");
         row(sum, "따로 공부하기에 남은 문제", d.missCount() + "개");
-        row(sum, "괴도와의 마지막 대결", d.bossWon ? "이겼어요 (쪼꼬를 찾았어요)" : d.bossTries > 0 ? "도전 " + d.bossTries + "번" : d.bossOpen() ? "열렸어요" : "위치 단서 " + Data.CLUES + "개를 모으면 열려요");
+        row(sum, "괴도와의 마지막 대결", d.bossWon ? "이겼어요 (쪼꼬를 찾았어요)" : d.bossTries > 0 ? "도전 " + d.bossTries + "번" : d.bossOpen() ? "열렸어요" : "단서 " + Data.CLUES + "개 필요");
 
         LinearLayout dk = Ui.card(page);
         dk.addView(Ui.heading(this, "단어장별 점수"));

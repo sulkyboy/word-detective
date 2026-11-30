@@ -244,28 +244,27 @@ public class StudyActivity extends SubActivity {
         lt.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView l1 = Ui.big(this, "쪼꼬의 단어힌트", 16, 0xFF7A4A12);
         TextView l2 = Ui.big(this, hintShown ? "이 문제의 단어힌트를 봤어요" : hintsLeft > 0 ? "눌러서 보기" : "단어힌트를 다 썼어요", 12, 0xFF9A6A2A);
-        TextView l3 = Ui.big(this, "남은 단어힌트 " + hintsLeft + "개 / " + hintsTotal + "개", 14, Ui.DANGER);
         lt.addView(l1);
         lt.addView(l2);
-        lt.addView(l3, Ui.below(this, 26));
         FrameLayout.LayoutParams ltp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        ltp.topMargin = Ui.dp(this, 10);
+        ltp.topMargin = Ui.dp(this, 7);
         letter.addView(lt, ltp);
+        // 남은 수는 봉투 아래쪽(도장 밑)에 적는다
+        TextView l3 = Ui.big(this, "남은 단어힌트 " + hintsLeft + "개 / " + hintsTotal + "개", 13, Ui.DANGER);
+        FrameLayout.LayoutParams l3p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        l3p.bottomMargin = Ui.dp(this, 9);
+        letter.addView(l3, l3p);
         Ui.click(letter, () -> {
             if (hintsLeft <= 0 || hintShown) return;
             hintsLeft--;
             hintShown = true;
             render();
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 230), Ui.dp(this, 150));
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.topMargin = Ui.dp(this, 14);
-        ab.addView(letter, lp);
-
         LinearLayout tools = Ui.line(this);
-        tools.setGravity(Gravity.CENTER);
-        tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)));
-        ab.addView(tools, Ui.below(this, 10));
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.addView(letter, new LinearLayout.LayoutParams(0, Ui.dp(this, 122), 1f));
+        tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)), Ui.after(this, 10));
+        ab.addView(tools, Ui.below(this, 12));
     }
 
     private void renderFeedback(LinearLayout page, Quiz.Q q) {

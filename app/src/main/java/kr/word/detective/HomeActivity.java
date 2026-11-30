@@ -71,7 +71,7 @@ public class HomeActivity extends Activity {
         LinearLayout info = Ui.column(this);
         info.addView(Ui.text(this, d.heroName(), 20, true, Ui.INK));
         info.addView(Ui.text(this, d.bossWon ? "쪼꼬를 되찾았어요!" : "쪼꼬를 찾는 중", 14, true, d.bossWon ? Ui.GOOD : Ui.ACCENT));
-        info.addView(Ui.text(this, "괴도의 위치 단서 " + clues + " / " + Data.CLUES + "개", 15, true, 0xFFB57F00));
+        info.addView(Ui.text(this, "괴도의 위치 단서 " + clues + " / " + Data.CLUES, 15, true, 0xFFB57F00));
         LinearLayout.LayoutParams ip = Ui.fill();
         ip.leftMargin = Ui.dp(this, 10);
         row.addView(info, ip);
@@ -101,8 +101,8 @@ public class HomeActivity extends Activity {
             Ui.button(page, d.bossWon ? "괴도와 다시 대결하기" : "괴도를 만나러 가기 (마지막 대결)", Ui.BTN_DANGER,
                     () -> startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "found")));
         } else {
-            Ui.button(page, "🔒 괴도와 대결 (위치 단서 " + Data.CLUES + "개를 모으면 열려요)", Ui.BTN_PLAIN,
-                    () -> Toast.makeText(this, "아직 괴도의 위치 단서가 " + (Data.CLUES - clues) + "개 모자라요.", Toast.LENGTH_SHORT).show());
+            Ui.button(page, "🔒 괴도와 대결 (단서 " + Data.CLUES + "개 필요)", Ui.BTN_PLAIN,
+                    () -> Toast.makeText(this, "괴도의 위치 단서 " + Data.CLUES + "개를 모으면 열려요. 아직 " + (Data.CLUES - clues) + "개 모자라요.", Toast.LENGTH_SHORT).show());
         }
         Ui.button(page, "수사 기록 (부모님용)", Ui.BTN_PLAIN, () -> open(RecordActivity.class));
         Ui.button(page, Updater.hasUpdate(this) ? "설정  ·  새 버전이 있어요" : "설정", Ui.BTN_PLAIN, () -> open(SettingsActivity.class));
