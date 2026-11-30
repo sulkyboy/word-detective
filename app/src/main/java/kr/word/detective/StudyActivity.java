@@ -275,8 +275,7 @@ public class StudyActivity extends SubActivity {
             Ui.say(fb, askerFace(q.asker, 1), askerName(q.asker), react(q.asker, true), Ui.DANGER);
         } else {
             String said = heardText != null ? "(\"" + heardText + "\" 라고 들렸어요)  " : timedOut ? "시간이 다 됐어요!  " : "";
-            Ui.say(fb, askerFace(q.asker, 2), askerName(q.asker), said + react(q.asker, false)
-                    + (mode == MODE_REVIEW ? "" : "  이 문제는 '따로 공부하기'에 넣어 두마."), Ui.DANGER);
+            Ui.say(fb, askerFace(q.asker, 2), askerName(q.asker), said + react(q.asker, false), Ui.DANGER);
         }
         fb.addView(Ui.big(this, w.en, 30, lastRight ? Ui.GOOD : Ui.DANGER), Ui.below(this, 12));
         fb.addView(Ui.big(this, w.ko, 20, Ui.INK), Ui.below(this, 6));
@@ -284,6 +283,11 @@ public class StudyActivity extends SubActivity {
         lr.setGravity(Gravity.CENTER);
         lr.addView(Ui.chip(this, "🔊 다시 듣기", false, () -> speaker.say(w.en, null)));
         fb.addView(lr, Ui.below(this, 10));
+        if (!lastRight) {
+            TextView keep = Ui.note(this, "이 문제는 '틀린 문제 따로 공부하기'에 넣어 뒀어요.");
+            keep.setGravity(Gravity.CENTER);
+            fb.addView(keep, Ui.below(this, 8));
+        }
         Ui.button(page, idx + 1 >= qs.size() ? "결과 보기" : "다음 문제", lastRight ? Ui.BTN_GOOD : Ui.BTN_PRIMARY, this::next);
     }
 

@@ -467,9 +467,9 @@ public class IntroActivity extends Activity {
                 return 4200;
             default:
                 caption.setText(d.heroName() + ": \"어? 이건 이미 받았던 단서잖아.\n이건 필요 없어!\"");
-                put(hero, 0.34f);
-                dropCard("🔎 이미 가지고 있는 단서", 0.66f, 0);
-                above(bubble, hero, 0.34f, "어? 이건…", 900);
+                put(hero, 0.20f);
+                dropCard("🔎 이미 가지고 있는 단서", 0.70f, 0);
+                above(bubble, hero, 0.20f, "어? 이건…", 900);
                 return 0;
         }
     }
