@@ -219,7 +219,7 @@ final class Ui {
         Context c = parent.getContext();
         LinearLayout row = line(c);
         row.setGravity(Gravity.BOTTOM);
-        row.addView(image(c, res, 76));
+        row.addView(image(c, res, 86));
         LinearLayout col = column(c);
         TextView name = text(c, who, 12, true, color);
         name.setPadding(dp(c, 6), 0, 0, dp(c, 3));

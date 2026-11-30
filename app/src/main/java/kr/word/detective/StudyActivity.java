@@ -103,7 +103,7 @@ public class StudyActivity extends SubActivity {
         LinearLayout page = Ui.page(this);
 
         if (qs.isEmpty()) {
-            Ui.say(page, R.drawable.ch_jjoko, "쪼꼬", "지금은 풀 단어가 없어요. 사건 파일에서 단어장을 만들거나 뜻을 채워 주세요!", Ui.ACCENT);
+            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "지금은 풀 단어가 없어요. 사건 파일에서 단어장을 만들거나 뜻을 채워 주세요!", Ui.ACCENT);
             Ui.button(page, "돌아가기", Ui.BTN_PLAIN, this::finish);
             return;
         }
@@ -122,7 +122,7 @@ public class StudyActivity extends SubActivity {
         else if (q.type == Quiz.KO_EN) ask = "'" + w.ko + "' — 영어로는 무엇이라 하지?";
         else ask = "이 단어의 스펠링을 한 글자씩 대 보거라!";
         if (retries.contains(q) && !answered) ask = "아까 틀린 문제다. 이번엔 맞힐 수 있겠나?  " + ask;
-        Ui.say(page, R.drawable.ch_thief, "괴도아빠", ask, Ui.DANGER);
+        Ui.say(page, R.drawable.face_dad, "괴도아빠", ask, Ui.DANGER);
 
         LinearLayout card = Ui.card(page);
         if (q.type == Quiz.EN_KO) {
@@ -160,7 +160,7 @@ public class StudyActivity extends SubActivity {
         }
 
         if (listening) {
-            Ui.say(page, R.drawable.ch_jjoko, "쪼꼬가 몰래 보낸 쪽지", "듣고 있어요. 또박또박 말해 주세요!", Ui.ACCENT);
+            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬가 몰래 보낸 쪽지", "듣고 있어요. 또박또박 말해 주세요!", Ui.ACCENT);
             Ui.button(page, "그만 듣기", Ui.BTN_PLAIN, () -> { listener.cancel(); listening = false; render(); });
             return;
         }
@@ -201,7 +201,7 @@ public class StudyActivity extends SubActivity {
     /** 처음 보는 단어: 쪼꼬가 물어 온 단서 카드 */
     private void renderIntro(LinearLayout page, final Quiz.Q q) {
         final Word w = q.word;
-        Ui.say(page, R.drawable.ch_jjoko, "쪼꼬가 몰래 보낸 쪽지", "멍! 새 단서 카드예요. 괴도아빠가 곧 물어볼 테니 잘 봐 두세요!", Ui.ACCENT);
+        Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬가 몰래 보낸 쪽지", "멍! 새 단서 카드예요. 괴도아빠가 곧 물어볼 테니 잘 봐 두세요!", Ui.ACCENT);
         LinearLayout card = Ui.card(page);
         card.addView(Ui.big(this, w.en, 36, Ui.INK));
         card.addView(Ui.big(this, w.ko, 22, Ui.ACCENT), Ui.below(this, 8));
@@ -222,10 +222,10 @@ public class StudyActivity extends SubActivity {
     private void renderFeedback(LinearLayout page, Quiz.Q q) {
         Word w = q.word;
         if (lastRight) {
-            Ui.say(page, R.drawable.ch_detective, hero(), "정답! 단서 " + lastGain + "개를 찾았다!", Ui.GOOD);
+            Ui.say(page, R.drawable.face_naeun_happy, hero(), "정답! 단서 " + lastGain + "개를 찾았다!", Ui.GOOD);
         } else {
             String said = heardText != null ? "(\"" + heardText + "\" 라고 들렸어요)  " : timedOut ? "시간이 다 됐어요!  " : "";
-            Ui.say(page, R.drawable.ch_helper, "괴도엄마", said + "호호, 아쉽네요~ 정답은 이거랍니다. 조금 뒤에 한 번 더 나올 거예요.", Ui.DANGER);
+            Ui.say(page, R.drawable.face_mom, "괴도엄마", said + "호호, 아쉽네요~ 정답은 이거랍니다. 조금 뒤에 한 번 더 나올 거예요.", Ui.DANGER);
         }
         LinearLayout ans = Ui.card(page);
         ans.addView(Ui.big(this, w.en, 30, lastRight ? Ui.GOOD : Ui.DANGER));
@@ -242,11 +242,11 @@ public class StudyActivity extends SubActivity {
         else if (pct >= 80) line = "제법이군, " + hero() + ". 이번에는 내가 물러나 주지!";
         else if (pct >= 50) line = "하하하! 아슬아슬했다. 틀린 단어는 '미해결 사건'으로 남겨 두마!";
         else line = "하하하! 아직 멀었구나. 미해결 사건부터 풀고 다시 도전해라!";
-        Ui.say(page, R.drawable.ch_thief, "괴도아빠", line, Ui.DANGER);
+        Ui.say(page, pct >= 80 ? R.drawable.face_dad_angry : R.drawable.face_dad_tease, "괴도아빠", line, Ui.DANGER);   // 지면 화내고, 이기면 놀린다
 
         LinearLayout card = Ui.card(page);
         LinearLayout row = Ui.line(this);
-        row.addView(Ui.image(this, R.drawable.ch_detective, 96));
+        row.addView(Ui.image(this, pct >= 80 ? R.drawable.face_naeun_happy : R.drawable.face_naeun, 104));
         LinearLayout col = Ui.column(this);
         col.addView(Ui.text(this, "문제 " + asked + "개 중 " + right + "개 정답", 17, true, Ui.INK));
         col.addView(Ui.text(this, "찾은 단서 +" + earned + "개  (모두 " + d.points + "개)", 14, true, 0xFFB57F00));

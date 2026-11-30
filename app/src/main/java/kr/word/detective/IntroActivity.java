@@ -40,7 +40,7 @@ public class IntroActivity extends Activity {
     private Data d;
     private FrameLayout stage;
     private TextView caption, next, bubble, bang, card, title;
-    private ImageView hero, thief, mom, dog;
+    private ImageView hero, heroHappy, thief, mom, dog, photo;
     private View moon;
     private int W, H, scene = -1, last;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -53,7 +53,7 @@ public class IntroActivity extends Activity {
         d = Store.get(this);
         trick = getIntent().getBooleanExtra("trick", false);
         meet = getIntent().getBooleanExtra("meet", false);
-        last = trick || meet ? 2 : 4;
+        last = trick || meet ? 2 : 5;
         if (meet && b == null && !getIntent().getBooleanExtra("again", false)) {
             d.meets++;
             Store.save(this);
@@ -157,10 +157,19 @@ public class IntroActivity extends Activity {
         ground.setBackground(Ui.round(this, GROUND, 18));
         stage.addView(ground, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 70), Gravity.BOTTOM));
 
-        hero = actor(R.drawable.ch_detective, 140, 208, 132);
-        mom = actor(R.drawable.ch_helper, 138, 216, 132);
-        dog = actor(R.drawable.ch_jjoko, 236, 286, 100);
-        thief = actor(R.drawable.ch_thief, 150, 202, 132);
+        // 우는 장면(한 장짜리 그림). 등장인물보다 뒤에 둔다
+        photo = new ImageView(this);
+        photo.setImageResource(R.drawable.scene_cry);
+        photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        photo.setAlpha(0f);
+        stage.addView(photo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 등장인물 (피규어 그림의 가로:세로 비율과 화면에서의 키)
+        hero = actor(R.drawable.fig_naeun, 282, 900, 150);
+        heroHappy = actor(R.drawable.fig_naeun_happy, 312, 900, 150);
+        mom = actor(R.drawable.fig_mom, 246, 900, 176);
+        dog = actor(R.drawable.fig_jjokko, 428, 520, 74);
+        thief = actor(R.drawable.fig_dad, 308, 900, 150);
 
         bubble = label(15, 0xFF1F2A44, 0xFFFFFFFF, 0xFF1F2A44);
         bang = Ui.text(this, "!", 40, true, 0xFFFFD54A);
@@ -275,7 +284,10 @@ public class IntroActivity extends Activity {
         scene = n;
         handler.removeCallbacksAndMessages(null);
         stopLoops();
-        for (View v : new View[] {hero, thief, mom, dog, bubble, bang, card}) { hide(v); v.setTranslationY(0f); }
+        for (View v : new View[] {hero, heroHappy, thief, mom, dog, bubble, bang, card}) { hide(v); v.setTranslationY(0f); }
+        hide(photo);
+        photo.setScaleX(1f);
+        photo.setScaleY(1f);
         for (int i = 0; i < stage.getChildCount(); i++) {       // 별 자리 잡기
             View v = stage.getChildAt(i);
             if (v.getTag() instanceof int[]) {
@@ -347,6 +359,12 @@ public class IntroActivity extends Activity {
                 });
                 return 4800;
             case 3:
+                // 우는 장면: 쪼꼬를 찾는 전단지를 들고 울고 있다
+                caption.setText("쪼꼬가 사라졌다…\n" + name + "은 울면서 쪼꼬를 찾아다녔다.");
+                photo.setAlpha(1f);
+                photo.animate().scaleX(1.06f).scaleY(1.06f).setStartDelay(0).setDuration(6000).start();
+                return 6000;
+            case 4:
                 caption.setText(d.stage == 0 ? "괴도아빠가 쪽지를 남기고 사라졌다." : "괴도아빠의 " + (d.stage + 1) + "번째 쪽지…\n지금까지 " + d.stage + "번이나 속았다!");
                 put(hero, 0.20f);
                 above(bang, hero, 0.20f, "!", 300);
@@ -377,15 +395,15 @@ public class IntroActivity extends Activity {
                 return 5200;
             case 1:
                 caption.setText("쪼꼬를 만났다!\n쪼꼬가 꼬리를 흔들며 달려온다.");
-                put(hero, 0.26f);
+                put(heroHappy, 0.26f);
                 put(thief, 0.78f);
                 put(mom, 0.94f);
                 put(dog, 0.66f);
                 walk(dog, 0.46f, 200, 900);
                 bob(dog, 14, 190, 200);
-                bob(hero, 8, 320, 900);
+                bob(heroHappy, 8, 320, 900);
                 above(bubble, dog, 0.50f, "멍멍! 멍!", 1100);
-                above(bang, hero, 0.26f, "♥", 1300);
+                above(bang, heroHappy, 0.26f, "♥", 1300);
                 return 6000;
             default:
                 caption.setText("괴도아빠: \"면회 끝! 풀어 주는 건 내 요구를 들어준 다음이다.\"\n다음에도 " + Mission.MEET_PERCENT + "% 이상 맞히면 또 만날 수 있어요.");

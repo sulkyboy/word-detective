@@ -71,7 +71,7 @@ public class HomeActivity extends Activity {
         // 탐정 카드
         LinearLayout card = Ui.card(page);
         LinearLayout row = Ui.line(this);
-        row.addView(Ui.image(this, R.drawable.ch_detective, 104));
+        row.addView(Ui.image(this, R.drawable.face_naeun, 112));
         LinearLayout info = Ui.column(this);
         info.addView(Ui.text(this, hero + " 탐정", 20, true, Ui.INK));
         info.addView(Ui.text(this, Rank.name(d.points), 14, true, Ui.ACCENT));
@@ -91,9 +91,9 @@ public class HomeActivity extends Activity {
         LinearLayout op = Ui.card(page);
         op.addView(Ui.heading(this, "쪼꼬를 구하려면  ·  괴도의 " + (d.stage + 1) + "번째 요구"));
         LinearLayout or = Ui.line(this);
-        or.addView(Ui.image(this, R.drawable.ch_thief, 60));
-        or.addView(Ui.image(this, R.drawable.ch_jjoko, 48));
-        or.addView(Ui.image(this, R.drawable.ch_helper, 60));
+        or.addView(Ui.image(this, R.drawable.face_dad, 66));
+        or.addView(Ui.image(this, R.drawable.fig_jjokko_front, 54));
+        or.addView(Ui.image(this, R.drawable.face_mom, 66));
         TextView ot = Ui.text(this, Mission.task(d.stage), 16, true, Ui.DANGER);
         ot.setLineSpacing(Ui.dp(this, 3), 1f);
         LinearLayout.LayoutParams op2 = Ui.fill();
@@ -115,7 +115,7 @@ public class HomeActivity extends Activity {
         }
         String line = Mission.demand(d.stage);
         if (d.stage > 0 && due > 0) line += "  (오늘 다시 풀 단서도 " + due + "개 있다!)";
-        Ui.say(page, R.drawable.ch_thief, "괴도아빠", line, Ui.DANGER);
+        Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", line, Ui.DANGER);
 
         final boolean any = total > 0;
         Ui.button(page, "괴도의 도전장 받기 (단어 공부)", Ui.BTN_PRIMARY, () -> {

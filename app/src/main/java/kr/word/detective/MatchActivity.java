@@ -66,12 +66,12 @@ public class MatchActivity extends SubActivity {
         LinearLayout page = Ui.page(this);
         cards.clear();
         if (texts.size() < 4) {
-            Ui.say(page, R.drawable.ch_jjoko, "쪼꼬", "짝 맞추기는 단어가 2개 이상 있어야 할 수 있어요.", Ui.ACCENT);
+            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "짝 맞추기는 단어가 2개 이상 있어야 할 수 있어요.", Ui.ACCENT);
             Ui.button(page, "돌아가기", Ui.BTN_PLAIN, this::finish);
             return;
         }
         if (found * 2 >= texts.size()) { renderEnd(page); return; }
-        Ui.say(page, R.drawable.ch_thief, "괴도아빠", "증거 카드를 뒤섞어 놓았다! 영어 단어와 뜻을 짝지어 보거라.", Ui.DANGER);
+        Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "증거 카드를 뒤섞어 놓았다! 영어 단어와 뜻을 짝지어 보거라.", Ui.DANGER);
         for (int i = 0; i < texts.size(); i += 2) {
             LinearLayout row = Ui.line(this);
             for (int k = i; k < i + 2 && k < texts.size(); k++) {
@@ -138,7 +138,7 @@ public class MatchActivity extends SubActivity {
         secs = getIntent().getIntExtra("secs", secs);
         gain = getIntent().getIntExtra("gain", gain);
         page.addView(Ui.big(this, "증거를 모두 맞췄어요!", 24, Ui.GOOD));
-        Ui.say(page, R.drawable.ch_detective, (d.hero.isEmpty() ? "꼬마" : d.hero) + " 탐정",
+        Ui.say(page, R.drawable.face_naeun_happy, (d.hero.isEmpty() ? "꼬마" : d.hero) + " 탐정",
                 secs + "초 만에 " + found + "쌍을 찾았다!  틀린 횟수 " + misses + "번.  단서 +" + gain + "개" + (misses == 0 ? " (한 번도 안 틀려서 +6)" : ""), Ui.GOOD);
         Ui.button(page, "한 판 더!", Ui.BTN_PRIMARY, this::recreate);
         Ui.button(page, "돌아가기", Ui.BTN_PLAIN, this::finish);

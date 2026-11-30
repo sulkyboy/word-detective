@@ -164,10 +164,12 @@ PY
 
 # ---- 1) 처음 깔았을 때
 seed
-start HomeActivity;      shot 00_intro_scene0 1.5
-shot 00_intro_scene0b 1;  shot 00_intro_scene1 2.5;  shot 00_intro_scene2 2.5
-adb shell input tap 540 900;  shot 00_intro_scene3 2.5        # 무대를 누르면 다음 장면
-tap "다음  ▶";            shot 00_intro_scene4 1.5
+start HomeActivity
+for k in 0 1 2 3 4 5 6 7; do          # 인트로 장면들: [다음]을 눌러 가며 한 장씩 찍는다
+  shot "00_intro_scene$k" 1.6
+  if has "쪼꼬 찾으러 가기!"; then break; fi
+  tap "다음  ▶"
+done
 tap "쪼꼬 찾으러 가기!";  shot 01_first_run 3
 adb shell input text "Jiu"; tap "정했어요";  shot 02_home_empty 2
 start DecksActivity;     shot 03_decks_empty
@@ -242,7 +244,7 @@ adb shell am force-stop $PKG
 sed -e 's/"intro": 0/"intro": 1/' "$OUT/seed.json" > "$OUT/seed_intro.json"
 seed "$OUT/seed_intro.json"
 start HomeActivity;      shot 60_intro_again 2
-adb shell input tap 540 900; sleep 0.5; adb shell input tap 540 900; sleep 0.5; adb shell input tap 540 900;  shot 60b_intro_note 3
+adb shell input tap 540 900; sleep 0.5; adb shell input tap 540 900; sleep 0.5; adb shell input tap 540 900;  shot 60b_intro_cry 1.5
 tap "넘기기  ▶▶";        shot 61_after_skip 2
 sed -e 's/"mPoints": 200/"mPoints": 150/' "$OUT/seed.json" > "$OUT/seed_trick.json"
 seed "$OUT/seed_trick.json"
