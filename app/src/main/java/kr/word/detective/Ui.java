@@ -284,4 +284,24 @@ final class Ui {
         t.setGravity(Gravity.CENTER);
         return t;
     }
+
+    /** 테두리가 있는 구역 상자 (질문 상자, 답 상자). 위에 작은 이름표가 붙는다. parent 에 붙여서 돌려준다. */
+    static LinearLayout box(LinearLayout parent, String title, int color) {
+        Context c = parent.getContext();
+        LinearLayout l = column(c);
+        GradientDrawable g = round(c, CARD, 16);
+        g.setStroke(dp(c, 2), color);
+        l.setBackground(g);
+        int p = dp(c, 14);
+        l.setPadding(p, dp(c, 10), p, dp(c, 14));
+        TextView tag = text(c, title, 12, true, 0xFFFFFFFF);
+        tag.setBackground(round(c, color, 9));
+        tag.setPadding(dp(c, 10), dp(c, 3), dp(c, 10), dp(c, 3));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.addView(tag, tp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(c, 12);
+        parent.addView(l, lp);
+        return l;
+    }
 }

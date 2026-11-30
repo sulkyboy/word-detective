@@ -7,7 +7,7 @@ import android.widget.Toast;
 
 import kr.word.detective.core.Data;
 
-/** 설정: 탐정 이름, 한 번에 푸는 단어 수, 시간 제한, 소리, 앱 업데이트. */
+/** 설정: 탐정 이름, 시간 제한, 소리, 인트로, 앱 업데이트. */
 public class SettingsActivity extends SubActivity {
     private String status = "";
     private boolean working;
@@ -21,33 +21,30 @@ public class SettingsActivity extends SubActivity {
 
     private void render() {
         final Data d = Store.get(this);
-        String keep = name == null ? d.hero : name.getText().toString();
+        String keep = name == null ? (d.hero.isEmpty() ? Data.DEFAULT_HERO : d.hero) : name.getText().toString();
         LinearLayout page = Ui.page(this);
 
         LinearLayout who = Ui.card(page);
         who.addView(Ui.heading(this, "탐정 이름"));
-        name = Ui.input(this, "예: 지우", false);
+        name = Ui.input(this, Data.DEFAULT_HERO, false);
         name.setText(keep);
         LinearLayout r = Ui.line(this);
         r.addView(name, Ui.fill());
+        r.addView(Ui.text(this, "탐정", 16, true, Ui.INK), Ui.after(this, 8));
         r.addView(Ui.chip(this, "저장", false, () -> {
-            String n = name.getText().toString().trim();
-            d.hero = n.isEmpty() ? "꼬마" : n;
+            String n = HomeActivity.cleanName(name.getText().toString());
+            d.hero = n.equals(Data.DEFAULT_HERO) ? "" : n;
+            d.named = true;
             Store.save(this);
-            Toast.makeText(this, d.hero + " 탐정으로 바꿨어요.", Toast.LENGTH_SHORT).show();
+            name.setText(n.isEmpty() ? Data.DEFAULT_HERO : n);
+            Toast.makeText(this, d.heroName() + "으로 바꿨어요.", Toast.LENGTH_SHORT).show();
         }), Ui.after(this, 8));
         who.addView(r);
 
-        LinearLayout study = Ui.card(page);
-        study.addView(Ui.heading(this, "한 번에 푸는 단어 수"));
-        for (final int n : new int[] {5, 10, 15, 20}) {
-            Ui.choice(study, n + "개" + (n == 10 ? " (기본)" : ""), d.perSession == n, () -> { d.perSession = n; Store.save(this); render(); });
-        }
-
         LinearLayout opt = Ui.card(page);
         opt.addView(Ui.heading(this, "문제 풀 때"));
-        Ui.choice(opt, "단어를 소리로 읽어 주기", d.sound, () -> { d.sound = !d.sound; Store.save(this); render(); });
-        Ui.choice(opt, "시간 제한 두기 (번개 사건: 한 문제 20초, 스펠링 30초)", d.timer, () -> { d.timer = !d.timer; Store.save(this); render(); });
+        Ui.choice(opt, "답을 확인한 뒤 단어를 소리로 읽어 주기", d.sound, () -> { d.sound = !d.sound; Store.save(this); render(); });
+        Ui.choice(opt, "시간 제한 두기 (한 문제 20초, 스펠링 30초)", d.timer, () -> { d.timer = !d.timer; Store.save(this); render(); });
 
         LinearLayout story = Ui.card(page);
         story.addView(Ui.heading(this, "인트로 만화"));

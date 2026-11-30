@@ -1,48 +1,54 @@
 package kr.word.detective;
 
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 
 import kr.word.detective.core.Data;
 import kr.word.detective.core.Deck;
 import kr.word.detective.core.Judge;
-import kr.word.detective.core.Mission;
 import kr.word.detective.core.Quiz;
-import kr.word.detective.core.Rank;
-import kr.word.detective.core.Srs;
 import kr.word.detective.core.Word;
 
 /**
- * 괴도의 도전장: 단어 공부 한 판(= 사건 하나).
- * 괴도아빠가 세 가지로 섞어서 묻는다 — 영어를 들려주고 뜻 묻기, 뜻을 말해 주고 영어 묻기, 스펠링 묻기.
- * 답은 말로 하거나, 글자로 쓰거나, 보기에서 고른다. 처음 보는 단어는 쪼꼬가 단서 카드로 먼저 보여 준다.
+ * 문제 풀기. 세 가지로 쓰인다.
+ *  - 단어장 한 판(deck): 단어마다 A·B·C 세 문제. 80% 이상 맞히면 그 단어장의 단서를 받는다 (단어장마다 한 번만)
+ *  - 따로 공부하기(review): 틀렸던 문제들만
+ *  - 마지막 대결(boss): 모든 단어장과 틀린 문제에서 30문제. 80% 이상이면 괴도를 무찌르고 쪼꼬를 찾는다
+ * 화면은 질문 상자(괴도가 묻는다)와 답 상자(말하기·쓰기, 쪼꼬의 단어힌트)로 나뉜다.
+ * 답은 스스로 말하거나 써야 한다 (보기에서 고르기 없음).
  */
 public class StudyActivity extends SubActivity {
+    private static final int MODE_DECK = 0, MODE_REVIEW = 1, MODE_BOSS = 2;
+
     private Data d;
     private long today;
+    private int mode;
+    private Deck deck;
     private List<Quiz.Q> qs = new ArrayList<Quiz.Q>();
-    private final Set<Quiz.Q> retries = new HashSet<Quiz.Q>();   // 틀려서 끝에 한 번 더 나오는 문제
-    private int idx, asked, right, earned, startLevel;
+    private int idx, right, hintsTotal, hintsLeft;
+    private boolean finished;         // 결과를 이미 기록했는지
+    private boolean hadClue;          // 이 판을 시작할 때 이미 단서를 받은 단어장이었는지
 
     // 지금 문제의 상태
-    private int spokenIdx = -1, timedIdx = -1;
-    private boolean answered, lastRight, hinted, showChoices, listening, timedOut;
-    private boolean meetShown;    // 이번 판의 면회 장면을 이미 띄웠는지
-    private int voiceTries, lastGain, pendingVoice;
+    private int timedIdx = -1;
+    private boolean answered, lastRight, hintShown, listening, timedOut;
+    private int voiceTries, pendingVoice;
     private String note, heardText, draft = "";
     private EditText typed;
     private TextView timerText;
@@ -55,7 +61,7 @@ public class StudyActivity extends SubActivity {
         public void run() {
             if (answered || isFinishing()) return;
             if (!listening) timeLeft--;      // 듣는 동안에는 시간을 멈춘다
-            if (timeLeft <= 0) { timedOut = true; answer(false, false); return; }
+            if (timeLeft <= 0) { timedOut = true; answer(false); return; }
             if (timerText != null) timerText.setText("남은 시간 " + timeLeft + "초");
             handler.postDelayed(this, 1000);
         }
@@ -68,12 +74,30 @@ public class StudyActivity extends SubActivity {
         today = Store.today();
         speaker = new Speaker(this);
         listener = new Listener(this);
-        startLevel = Rank.level(d.points);
-        boolean unsolved = getIntent().getBooleanExtra("unsolved", false);
-        Deck deck = d.deck(getIntent().getLongExtra("deck", 0));
-        if (unsolved) setTitle("미해결 사건");
-        else if (deck != null) setTitle(deck.name);
-        qs = Quiz.build(deck != null ? deck.words : d.allWords(), d.allWords(), today, d.perSession, unsolved, new Random());
+        Random rnd = new Random();
+        if (getIntent().getBooleanExtra("boss", false)) {
+            mode = MODE_BOSS;
+            setTitle("괴도와의 마지막 대결");
+            qs = Quiz.forBoss(d.allWords(), Quiz.BOSS, rnd);
+        } else if (getIntent().getBooleanExtra("review", false)) {
+            mode = MODE_REVIEW;
+            setTitle("틀린 문제 따로 공부하기");
+            qs = Quiz.forReview(d.allWords(), rnd);
+        } else {
+            mode = MODE_DECK;
+            deck = d.deck(getIntent().getLongExtra("deck", 0));
+            if (deck != null) {
+                setTitle(deck.name);
+                hadClue = deck.cleared;
+                qs = Quiz.forDeck(deck.words, rnd);
+            }
+        }
+        hintsTotal = hintsLeft = Quiz.hints(qs.size());
+        // 화면 확인용 빌드에서만: 마지막 문제로 건너뛰어 결과 화면을 시험한다 (설치용 빌드에는 없는 길)
+        if (App.uiTest() && getIntent().hasExtra("testRight") && !qs.isEmpty()) {
+            idx = qs.size() - 1;
+            right = Math.min(getIntent().getIntExtra("testRight", 0), idx);
+        }
         render();
     }
 
@@ -92,7 +116,37 @@ public class StudyActivity extends SubActivity {
         speaker.stop();
     }
 
-    private String hero() { return (d.hero.isEmpty() ? "꼬마" : d.hero) + " 탐정"; }
+    // ---------- 출제자 ----------
+
+    private static String askerName(int who) { return who == Quiz.DAD ? "괴도아빠" : who == Quiz.MOM ? "괴도엄마" : "괴도언니"; }
+
+    /** mood: 0 평소, 1 탐정이 맞혔을 때(분해한다), 2 탐정이 틀렸을 때(놀린다) */
+    private static int askerFace(int who, int mood) {
+        if (who == Quiz.DAD) return mood == 1 ? R.drawable.face_dad_angry : mood == 2 ? R.drawable.face_dad_tease : R.drawable.face_dad;
+        return who == Quiz.MOM ? R.drawable.face_mom : R.drawable.face_sis;
+    }
+
+    private static String ask(Quiz.Q q) {
+        String ko = q.word.ko;
+        if (q.type == Quiz.A) {
+            return q.asker == Quiz.DAD ? "이 영어 단어의 뜻을 말해 보거라!"
+                    : q.asker == Quiz.MOM ? "호호, 이 영어 단어는 무슨 뜻일까요~?"
+                    : "짠! 갑자기 나타난 괴도언니다. 이 단어 뜻, 알아?";
+        }
+        if (q.type == Quiz.B) {
+            return q.asker == Quiz.DAD ? "'" + ko + "' — 영어로는 무엇이라 하지?"
+                    : q.asker == Quiz.MOM ? "'" + ko + "', 영어 단어로 말해 볼래요~?"
+                    : "짠! 괴도언니다. '" + ko + "', 영어로 뭐게?";
+        }
+        return q.asker == Quiz.DAD ? "'" + ko + "'에 해당하는 영어의 스펠링을 써 보거라!"
+                : q.asker == Quiz.MOM ? "'" + ko + "'에 해당하는 영어의 스펠링을 써 봐요~"
+                : "짠! 괴도언니다. '" + ko + "'에 해당하는 영어의 스펠링을 써 봐!";
+    }
+
+    private static String react(int who, boolean ok) {
+        if (ok) return who == Quiz.DAD ? "크윽… 맞혔군!" : who == Quiz.MOM ? "어머, 맞혔네요?" : "오, 제법인데?";
+        return who == Quiz.DAD ? "하하하! 틀렸다. 정답은 이것이다." : who == Quiz.MOM ? "호호, 아쉽네요~ 정답은 이거랍니다." : "땡! 정답은 이거야.";
+    }
 
     // ---------- 화면 ----------
 
@@ -103,184 +157,225 @@ public class StudyActivity extends SubActivity {
         LinearLayout page = Ui.page(this);
 
         if (qs.isEmpty()) {
-            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "지금은 풀 단어가 없어요. 사건 파일에서 단어장을 만들거나 뜻을 채워 주세요!", Ui.ACCENT);
+            Ui.say(page, R.drawable.face_naeun, d.heroName(), mode == MODE_REVIEW
+                    ? "따로 공부할 틀린 문제가 없어!"
+                    : "풀 수 있는 단어가 없어. 단어장에 영어 단어와 뜻을 넣어 줘!", Ui.ACCENT);
             Ui.button(page, "돌아가기", Ui.BTN_PLAIN, this::finish);
             return;
         }
         if (idx >= qs.size()) { renderEnd(page); return; }
 
         final Quiz.Q q = qs.get(idx);
-        TextView step = Ui.text(this, (idx + 1) + " / " + qs.size() + "   ·   이번 사건에서 찾은 단서 " + earned + "개", 13, true, Ui.SUB);
-        page.addView(step);
+        final Word w = q.word;
+        page.addView(Ui.text(this, "문제 " + (idx + 1) + " / " + qs.size() + "   ·   맞힌 문제 " + right + "개", 13, true, Ui.SUB));
         Ui.bar(page, 100 * idx / qs.size(), Ui.ACCENT);
 
-        if (q.type == Quiz.INTRO) { renderIntro(page, q); return; }
-
-        final Word w = q.word;
-        String ask;
-        if (q.type == Quiz.EN_KO) ask = "이 영어 단어의 뜻을 맞혀 보거라!";
-        else if (q.type == Quiz.KO_EN) ask = "'" + w.ko + "' — 영어로는 무엇이라 하지?";
-        else ask = "이 단어의 스펠링을 한 글자씩 대 보거라!";
-        if (retries.contains(q) && !answered) ask = "아까 틀린 문제다. 이번엔 맞힐 수 있겠나?  " + ask;
-        Ui.say(page, R.drawable.face_dad, "괴도아빠", ask, Ui.DANGER);
-
-        LinearLayout card = Ui.card(page);
-        if (q.type == Quiz.EN_KO) {
-            card.addView(Ui.big(this, w.en, 34, Ui.INK));
-        } else {
-            card.addView(Ui.big(this, w.ko, 26, Ui.INK));
-            if (q.type == Quiz.SPELL) card.addView(center(Ui.note(this, d.sound ? "단어를 듣고 스펠링을 써 보세요" : "이 뜻의 영어 단어를 스펠링으로 써 보세요")));
+        // ── 질문 상자 ──
+        LinearLayout qb = Ui.box(page, "질문", Ui.DANGER);
+        Ui.say(qb, askerFace(q.asker, 0), askerName(q.asker), ask(q), Ui.DANGER);
+        TextView big = Ui.big(this, q.type == Quiz.A ? w.en : w.ko, q.type == Quiz.A ? 34 : 28, Ui.INK);
+        qb.addView(big, Ui.below(this, 12));
+        if (q.type == Quiz.C) {
+            TextView sub = Ui.note(this, "스펠링 문제 — 듣기를 누르면 영어 발음을 들려줘요");
+            sub.setGravity(Gravity.CENTER);
+            qb.addView(sub);
         }
-        if (d.sound) {
-            LinearLayout r = Ui.line(this);
-            r.setGravity(Gravity.CENTER);
-            r.addView(Ui.chip(this, "🔊 다시 듣기", false, () -> speakQuestion(q)));
-            card.addView(r, Ui.below(this, 10));
-        }
-        if (spokenIdx != idx) { spokenIdx = idx; speakQuestion(q); }
+        LinearLayout lr = Ui.line(this);
+        lr.setGravity(Gravity.CENTER);
+        lr.addView(Ui.chip(this, "🔊 듣기", false, () -> listen(q)));
+        qb.addView(lr, Ui.below(this, 10));
 
         if (answered) { renderFeedback(page, q); return; }
 
+        // ── 답 상자 ──
+        LinearLayout ab = Ui.box(page, "답", Ui.ACCENT);
         if (d.timer) {
             if (timedIdx != idx) {
                 timedIdx = idx;
-                timeLeft = q.type == Quiz.SPELL ? 30 : 20;
+                timeLeft = q.type == Quiz.C ? 30 : 20;
                 handler.removeCallbacks(tick);
                 handler.postDelayed(tick, 1000);
             }
             timerText = Ui.text(this, "남은 시간 " + timeLeft + "초", 13, true, Ui.DANGER);
             timerText.setGravity(Gravity.CENTER);
-            page.addView(timerText, Ui.below(this, 8));
+            ab.addView(timerText, Ui.below(this, 6));
         }
-
         if (note != null) {
             TextView n = Ui.text(this, note, 14, true, Ui.ACCENT);
             n.setGravity(Gravity.CENTER);
-            page.addView(n, Ui.below(this, 10));
+            ab.addView(n, Ui.below(this, 8));
         }
 
         if (listening) {
-            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬가 몰래 보낸 쪽지", "듣고 있어요. 또박또박 말해 주세요!", Ui.ACCENT);
-            Ui.button(page, "그만 듣기", Ui.BTN_PLAIN, () -> { listener.cancel(); listening = false; render(); });
+            Ui.say(ab, R.drawable.face_naeun, d.heroName(), "듣고 있어… 또박또박 말해 줘!", Ui.ACCENT);
+            Ui.button(ab, "그만 듣기", Ui.BTN_PLAIN, () -> { listener.cancel(); listening = false; render(); });
             return;
         }
 
-        if (q.type == Quiz.EN_KO) {
-            Ui.button(page, "🎤 말로 답하기", Ui.BTN_PRIMARY, () -> voice(false));
-        } else {
-            typed = Ui.input(this, q.type == Quiz.SPELL ? "스펠링을 써 주세요" : "영어 단어를 써 주세요", true);
-            typed.setText(draft);
-            typed.setSelection(draft.length());
-            typed.setImeOptions(EditorInfo.IME_ACTION_DONE);
-            typed.setOnEditorActionListener((v, action, ev) -> { check(q); return true; });
-            LinearLayout r = Ui.line(this);
-            r.addView(typed, Ui.fill());
-            r.addView(Ui.chip(this, "확인", false, () -> check(q)), Ui.after(this, 8));
-            page.addView(r, Ui.below(this, 12));
-            Ui.button(page, q.type == Quiz.SPELL ? "🎤 한 글자씩 말하기" : "🎤 영어로 말하기", Ui.BTN_PRIMARY, () -> voice(true));
+        boolean english = q.type != Quiz.A;
+        typed = Ui.input(this, q.type == Quiz.A ? "한글 뜻을 써 주세요" : q.type == Quiz.B ? "영어 단어를 써 주세요" : "스펠링을 써 주세요", english);
+        typed.setText(draft);
+        typed.setSelection(draft.length());
+        typed.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        typed.setOnEditorActionListener((v, action, ev) -> { check(q); return true; });
+        LinearLayout r = Ui.line(this);
+        r.addView(typed, Ui.fill());
+        r.addView(Ui.chip(this, "확인", false, () -> check(q)), Ui.after(this, 8));
+        ab.addView(r, Ui.below(this, 10));
+        if (q.type != Quiz.C) {
+            Ui.button(ab, q.type == Quiz.A ? "🎤 말로 답하기" : "🎤 영어로 말하기", Ui.BTN_PRIMARY, () -> voice(q.type == Quiz.B));
         }
 
-        if (q.type != Quiz.SPELL && q.choices.size() >= 2) {
-            if (!showChoices) {
-                Ui.button(page, "보기에서 고르기 (단서가 절반)", Ui.BTN_PLAIN, () -> { showChoices = true; render(); });
-            } else {
-                final String want = q.type == Quiz.EN_KO ? w.ko : w.en;
-                for (final String c : q.choices) Ui.button(page, c, Ui.BTN_PLAIN, () -> answer(c.equals(want), true));
-            }
+        // 쪼꼬의 단어힌트: 편지 그림 위에 이름과 남은 수를 적는다
+        if (hintShown) {
+            TextView ht = Ui.big(this, "쪼꼬의 단어힌트:  " + Quiz.hint(q), 18, 0xFF8A5A00);
+            ht.setBackground(Ui.round(this, 0xFFFFF4D6, 12));
+            ht.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+            ab.addView(ht, Ui.below(this, 12));
         }
+        FrameLayout letter = new FrameLayout(this);
+        ImageView env = new ImageView(this);
+        env.setImageResource(R.drawable.letter);
+        env.setScaleType(ImageView.ScaleType.FIT_XY);
+        boolean canHint = hintsLeft > 0 && !hintShown;
+        env.setAlpha(canHint ? 1f : 0.45f);
+        letter.addView(env, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout lt = Ui.column(this);
+        lt.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView l1 = Ui.big(this, "쪼꼬의 단어힌트", 16, 0xFF7A4A12);
+        TextView l2 = Ui.big(this, hintShown ? "이 문제의 단어힌트를 봤어요" : hintsLeft > 0 ? "눌러서 보기" : "단어힌트를 다 썼어요", 12, 0xFF9A6A2A);
+        TextView l3 = Ui.big(this, "남은 단어힌트 " + hintsLeft + "개 / " + hintsTotal + "개", 14, Ui.DANGER);
+        lt.addView(l1);
+        lt.addView(l2);
+        lt.addView(l3, Ui.below(this, 26));
+        FrameLayout.LayoutParams ltp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
+        ltp.topMargin = Ui.dp(this, 10);
+        letter.addView(lt, ltp);
+        Ui.click(letter, () -> {
+            if (hintsLeft <= 0 || hintShown) return;
+            hintsLeft--;
+            hintShown = true;
+            render();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 230), Ui.dp(this, 150));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = Ui.dp(this, 14);
+        ab.addView(letter, lp);
 
         LinearLayout tools = Ui.line(this);
         tools.setGravity(Gravity.CENTER);
-        tools.addView(Ui.chip(this, hinted ? "힌트: " + Quiz.hint(q) : "쪼꼬의 비밀 쪽지 (힌트)", false, () -> { hinted = true; render(); }));
-        tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false, false)), Ui.after(this, 8));
-        page.addView(tools, Ui.below(this, 14));
-    }
-
-    private TextView center(TextView t) { t.setGravity(Gravity.CENTER); return t; }
-
-    /** 처음 보는 단어: 쪼꼬가 물어 온 단서 카드 */
-    private void renderIntro(LinearLayout page, final Quiz.Q q) {
-        final Word w = q.word;
-        Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬가 몰래 보낸 쪽지", "멍! 새 단서 카드예요. 괴도아빠가 곧 물어볼 테니 잘 봐 두세요!", Ui.ACCENT);
-        LinearLayout card = Ui.card(page);
-        card.addView(Ui.big(this, w.en, 36, Ui.INK));
-        card.addView(Ui.big(this, w.ko, 22, Ui.ACCENT), Ui.below(this, 8));
-        if (d.sound) {
-            LinearLayout r = Ui.line(this);
-            r.setGravity(Gravity.CENTER);
-            r.addView(Ui.chip(this, "🔊 다시 듣기", false, () -> speaker.say(w.en, w.ko)));
-            card.addView(r, Ui.below(this, 12));
-            if (spokenIdx != idx) { spokenIdx = idx; speaker.say(w.en, w.ko); }
-        }
-        Ui.button(page, "기억했어요!", Ui.BTN_PRIMARY, () -> {
-            w.seen = true;
-            Store.save(this);
-            next();
-        });
+        tools.addView(Ui.chip(this, "모르겠어요", false, () -> answer(false)));
+        ab.addView(tools, Ui.below(this, 10));
     }
 
     private void renderFeedback(LinearLayout page, Quiz.Q q) {
         Word w = q.word;
+        LinearLayout fb = Ui.box(page, lastRight ? "정답" : "오답", lastRight ? Ui.GOOD : Ui.DANGER);
         if (lastRight) {
-            Ui.say(page, R.drawable.face_naeun_happy, hero(), "정답! 단서 " + lastGain + "개를 찾았다!", Ui.GOOD);
+            Ui.say(fb, R.drawable.face_naeun_happy, d.heroName(), "정답!", Ui.GOOD);
+            Ui.say(fb, askerFace(q.asker, 1), askerName(q.asker), react(q.asker, true), Ui.DANGER);
         } else {
             String said = heardText != null ? "(\"" + heardText + "\" 라고 들렸어요)  " : timedOut ? "시간이 다 됐어요!  " : "";
-            Ui.say(page, R.drawable.face_mom, "괴도엄마", said + "호호, 아쉽네요~ 정답은 이거랍니다. 조금 뒤에 한 번 더 나올 거예요.", Ui.DANGER);
+            Ui.say(fb, askerFace(q.asker, 2), askerName(q.asker), said + react(q.asker, false)
+                    + (mode == MODE_REVIEW ? "" : "  이 문제는 '따로 공부하기'에 넣어 두마."), Ui.DANGER);
         }
-        LinearLayout ans = Ui.card(page);
-        ans.addView(Ui.big(this, w.en, 30, lastRight ? Ui.GOOD : Ui.DANGER));
-        ans.addView(Ui.big(this, w.ko, 20, Ui.INK), Ui.below(this, 6));
-        Ui.button(page, idx + 1 >= qs.size() ? "사건 마무리하기" : "다음 문제", lastRight ? Ui.BTN_GOOD : Ui.BTN_PRIMARY, this::next);
+        fb.addView(Ui.big(this, w.en, 30, lastRight ? Ui.GOOD : Ui.DANGER), Ui.below(this, 12));
+        fb.addView(Ui.big(this, w.ko, 20, Ui.INK), Ui.below(this, 6));
+        Ui.button(page, idx + 1 >= qs.size() ? "결과 보기" : "다음 문제", lastRight ? Ui.BTN_GOOD : Ui.BTN_PRIMARY, this::next);
     }
 
+    /** 한 판이 끝났을 때: 결과를 적고, 단서·대결 장면으로 넘긴다 */
     private void renderEnd(LinearLayout page) {
-        setTitle("사건 종료");
-        int pct = asked == 0 ? 0 : 100 * right / asked;
-        page.addView(Ui.big(this, pct >= 80 ? "사건 해결!" : "사건 종료", 28, pct >= 80 ? Ui.GOOD : Ui.INK));
-        String line;
-        if (pct == 100) line = "크윽… 하나도 못 틀리게 하다니! 다음엔 더 어려운 문제를 가져오마!";
-        else if (pct >= 80) line = "제법이군, " + hero() + ". 이번에는 내가 물러나 주지!";
-        else if (pct >= 50) line = "하하하! 아슬아슬했다. 틀린 단어는 '미해결 사건'으로 남겨 두마!";
-        else line = "하하하! 아직 멀었구나. 미해결 사건부터 풀고 다시 도전해라!";
-        Ui.say(page, pct >= 80 ? R.drawable.face_dad_angry : R.drawable.face_dad_tease, "괴도아빠", line, Ui.DANGER);   // 지면 화내고, 이기면 놀린다
+        int total = qs.size(), pct = Quiz.percent(right, total);
+        boolean pass = Quiz.passed(right, total);
+        if (!finished) {
+            finished = true;
+            if (mode == MODE_DECK) {
+                deck.plays++;
+                deck.best = Math.max(deck.best, pct);
+                if (pass && !deck.cleared) {
+                    deck.cleared = true;
+                    Store.save(this);
+                    startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "clue"));
+                } else if (pass) {
+                    Store.save(this);
+                    startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "dup"));     // 받고 보니 이미 받았던 단서
+                }
+            } else if (mode == MODE_BOSS) {
+                d.bossTries++;
+                if (pass) {
+                    d.bossWon = true;
+                    Store.save(this);
+                    startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "win"));
+                }
+            }
+            Store.save(this);
+        }
 
+        if (mode == MODE_REVIEW) {
+            setTitle("따로 공부하기 결과");
+            page.addView(Ui.big(this, "틀린 문제 " + total + "개 중 " + right + "개를 맞혔어요", 22, Ui.INK));
+            int left = d.missCount();
+            Ui.say(page, right == total ? R.drawable.face_naeun_happy : R.drawable.face_naeun, d.heroName(),
+                    left == 0 ? "틀렸던 문제를 모두 풀었어!" : "아직 " + left + "문제가 남았어. 한 번 더 해 보자!", Ui.ACCENT);
+            if (left > 0) Ui.button(page, "남은 문제 다시 풀기", Ui.BTN_PRIMARY, this::recreate);
+            Ui.button(page, "돌아가기", Ui.BTN_PLAIN, this::finish);
+            return;
+        }
+
+        setTitle(mode == MODE_BOSS ? "대결 결과" : "결과");
+        page.addView(Ui.big(this, pass ? "통과!  " + pct + "점" : "아쉬워요  " + pct + "점", 28, pass ? Ui.GOOD : Ui.DANGER));
         LinearLayout card = Ui.card(page);
         LinearLayout row = Ui.line(this);
-        row.addView(Ui.image(this, pct >= 80 ? R.drawable.face_naeun_happy : R.drawable.face_naeun, 104));
+        row.addView(Ui.image(this, pass ? R.drawable.face_naeun_happy : R.drawable.face_naeun, 104));
         LinearLayout col = Ui.column(this);
-        col.addView(Ui.text(this, "문제 " + asked + "개 중 " + right + "개 정답", 17, true, Ui.INK));
-        col.addView(Ui.text(this, "찾은 단서 +" + earned + "개  (모두 " + d.points + "개)", 14, true, 0xFFB57F00));
-        col.addView(Ui.text(this, "연속 출석 " + d.liveStreak(today) + "일", 14, false, Ui.SUB));
-        col.addView(Ui.text(this, Mission.done(d) ? "괴도의 요구를 해냈다! 쪼꼬를 풀어 달라고 하자" : "괴도의 요구: " + Mission.task(d.stage), 14, true, Ui.DANGER));
+        col.addView(Ui.text(this, "문제 " + total + "개 중 " + right + "개 정답", 17, true, Ui.INK));
+        col.addView(Ui.text(this, Quiz.PASS + "% 이상이면 통과 (" + ((total * Quiz.PASS + 99) / 100) + "개 이상)", 13, false, Ui.SUB));
+        col.addView(Ui.text(this, "쓴 쪼꼬의 단어힌트 " + (hintsTotal - hintsLeft) + "개 / " + hintsTotal + "개", 13, false, Ui.SUB));
         LinearLayout.LayoutParams lp = Ui.fill();
         lp.leftMargin = Ui.dp(this, 10);
         row.addView(col, lp);
         card.addView(row);
-        if (Rank.level(d.points) > startLevel) {
-            card.addView(Ui.big(this, "등급이 올랐어요!  " + Rank.name(d.points), 18, Ui.ACCENT), Ui.below(this, 10));
+
+        if (mode == MODE_BOSS) {
+            if (pass) {
+                Ui.say(page, R.drawable.face_dad_angry, "괴도아빠", "크으윽… 우리가 졌다! 쪼꼬를 돌려주마!", Ui.DANGER);
+            } else {
+                Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "하하하! 아직 멀었구나. " + Quiz.PASS + "%를 넘겨야 우리를 이길 수 있다. 다시 덤벼 보거라!", Ui.DANGER);
+                Ui.button(page, "다시 대결하기", Ui.BTN_DANGER, this::recreate);
+            }
         } else {
-            Ui.bar(card, Rank.progress(d.points), Ui.GOLD);
-            if (Rank.toNext(d.points) > 0) card.addView(Ui.note(this, "'" + Rank.nextName(d.points) + "'까지 단서 " + Rank.toNext(d.points) + "개"));
+            int clues = d.clues();
+            String status;
+            if (!pass) status = "이번에는 괴도의 위치 단서를 받지 못했어요. " + Quiz.PASS + "% 이상 맞히면 받을 수 있어요.";
+            else if (hadClue) status = "이 단어장의 괴도의 위치 단서는 이미 받았어요. 단어장마다 한 번만 받을 수 있어요.";
+            else status = "괴도의 위치 단서 1개를 받았어요!";
+            card.addView(Ui.text(this, status, 14, true, pass && !hadClue ? Ui.GOOD : Ui.ACCENT), Ui.below(this, 10));
+            Ui.bar(card, 100 * Math.min(clues, Data.CLUES) / Data.CLUES, Ui.GOLD);
+            card.addView(Ui.note(this, "괴도의 위치 단서 " + clues + " / " + Data.CLUES + "개"));
+            if (pass) {
+                Ui.say(page, R.drawable.face_dad_angry, "괴도아빠", pct == 100 ? "크윽… 하나도 안 틀리다니!" : "제법이군, " + d.heroName() + "!", Ui.DANGER);
+                Ui.button(page, "한 판 더 풀기", Ui.BTN_PLAIN, this::recreate);
+            } else {
+                Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "하하하! 그 정도로는 우리 위치 단서를 줄 수 없지. 다시 도전해 보거라!", Ui.DANGER);
+                Ui.button(page, "다시 도전하기", Ui.BTN_PRIMARY, this::recreate);
+            }
         }
-        // 80% 이상 맞히면 쪼꼬를 잠깐 만난다
-        boolean canMeet = Mission.canMeet(asked, right);
-        card.addView(Ui.text(this, canMeet
-                ? Mission.MEET_PERCENT + "% 이상 맞혀서 쪼꼬를 잠깐 만났어요!  (지금까지 " + d.meets + "번)"
-                : "한 판에서 " + Mission.MEET_PERCENT + "% 이상 맞히면 쪼꼬를 잠깐 만날 수 있어요. (이번엔 " + pct + "%)", 14, true, canMeet ? Ui.GOOD : Ui.ACCENT), Ui.below(this, 10));
-        if (canMeet) Ui.button(page, "쪼꼬 한 번 더 보기", Ui.BTN_GOOD, () -> startActivity(new android.content.Intent(this, IntroActivity.class).putExtra("meet", true).putExtra("again", true)));
-        Ui.button(page, "한 판 더!", Ui.BTN_PRIMARY, this::recreate);
-        Ui.button(page, "사무소로 돌아가기", Ui.BTN_PLAIN, this::finish);
-        if (canMeet && !meetShown) {
-            meetShown = true;
-            startActivity(new android.content.Intent(this, IntroActivity.class).putExtra("meet", true));
+        final int miss = d.missCount();
+        if (miss > 0) {
+            Ui.button(page, "틀린 문제 따로 공부하기 (" + miss + "문제)", Ui.BTN_GOOD, () -> {
+                startActivity(new Intent(this, StudyActivity.class).putExtra("review", true));
+                finish();
+            });
         }
+        Ui.button(page, "돌아가기", Ui.BTN_PLAIN, this::finish);
     }
 
     // ---------- 진행 ----------
 
-    private void speakQuestion(Quiz.Q q) {
-        if (!d.sound) return;
-        if (q.type == Quiz.KO_EN) speaker.say(null, q.word.ko);
+    /** 듣기 버튼: A·C 는 영어 발음, B 는 한글 뜻을 읽어 준다 */
+    private void listen(Quiz.Q q) {
+        if (q.type == Quiz.B) speaker.say(null, q.word.ko);
         else speaker.say(q.word.en, null);
     }
 
@@ -288,14 +383,10 @@ public class StudyActivity extends SubActivity {
         speaker.stop();
         handler.removeCallbacks(tick);
         idx++;
-        answered = lastRight = hinted = showChoices = listening = timedOut = false;
+        answered = lastRight = hintShown = listening = timedOut = false;
         voiceTries = 0;
         note = heardText = null;
         draft = "";
-        if (idx >= qs.size() && asked > 0) {
-            d.solved++;
-            Store.save(this);
-        }
         render();
     }
 
@@ -304,13 +395,17 @@ public class StudyActivity extends SubActivity {
         String text = typed == null ? draft : typed.getText().toString();
         if (text.trim().isEmpty()) return;
         List<String> one = Arrays.asList(text);
-        answer(q.type == Quiz.SPELL ? Judge.spelling(q.word.en, one) : Judge.english(q.word.en, one), false);
+        boolean ok = q.type == Quiz.A ? Judge.meaning(q.word.ko, one)
+                : q.type == Quiz.B ? Judge.english(q.word.en, one)
+                : Judge.spelling(q.word.en, one);
+        answer(ok);
     }
 
-    /** 말로 답하기. english: 영어로 들을지(뜻→영어, 스펠링) 한국어로 들을지(영어→뜻) */
+    /** 말로 답하기. english: 영어로 들을지(B) 한국어로 들을지(A) */
     private void voice(boolean english) {
         if (!listener.ensurePermission()) { pendingVoice = english ? 1 : 2; return; }
         speaker.stop();
+        if (typed != null) draft = typed.getText().toString();
         listening = true;
         note = null;
         final int at = idx;
@@ -324,10 +419,8 @@ public class StudyActivity extends SubActivity {
                 return;
             }
             Quiz.Q q = qs.get(idx);
-            boolean ok = q.type == Quiz.EN_KO ? Judge.meaning(q.word.ko, heard)
-                    : q.type == Quiz.KO_EN ? Judge.english(q.word.en, heard)
-                    : Judge.spelling(q.word.en, heard);
-            if (ok) { answer(true, false); return; }
+            boolean ok = q.type == Quiz.A ? Judge.meaning(q.word.ko, heard) : Judge.english(q.word.en, heard);
+            if (ok) { answer(true); return; }
             // 음성 인식이 잘못 들었을 수 있으니 한 번은 다시 말할 기회를 준다
             if (voiceTries == 0) {
                 voiceTries = 1;
@@ -335,7 +428,7 @@ public class StudyActivity extends SubActivity {
                 render();
             } else {
                 heardText = heard.get(0);
-                answer(false, false);
+                answer(false);
             }
         });
     }
@@ -349,33 +442,28 @@ public class StudyActivity extends SubActivity {
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             if (want != 0 && !answered) voice(want == 1);
         } else {
-            note = "마이크를 허용하지 않으면 말로 답할 수 없어요. 글자로 쓰거나 보기에서 골라 주세요.";
+            note = "마이크를 허용하지 않으면 말로 답할 수 없어요. 글자로 써 주세요.";
             render();
         }
     }
 
-    private void answer(boolean ok, boolean byChoice) {
+    private void answer(boolean ok) {
         if (answered || idx >= qs.size()) return;
         Quiz.Q q = qs.get(idx);
         answered = true;
         lastRight = ok;
         handler.removeCallbacks(tick);
         if (listening) { listener.cancel(); listening = false; }
-        boolean retry = retries.contains(q);
-        if (!retry) {
-            asked++;
-            if (ok) { right++; Srs.right(q.word, today); }
-            else {
-                Srs.wrong(q.word, today);
-                retries.add(q);
-                qs.add(q);              // 끝에 한 번 더 낸다
-            }
-            d.record(today, 1, ok ? 1 : 0);
+        int bit = Quiz.bit(q.type);
+        if (ok) {
+            right++;
+            q.word.right++;
+            q.word.miss &= ~bit;         // 맞혔으면 '따로 공부하기'에서 뺀다
+        } else {
+            q.word.wrong++;
+            q.word.miss |= bit;          // 틀린 문제는 '따로 공부하기'에 모은다
         }
-        lastGain = !ok ? 0 : retry ? 3 : Quiz.reward(q.type, byChoice, hinted);
-        earned += lastGain;
-        d.points += lastGain;
-        q.word.seen = true;
+        d.record(today, 1, ok ? 1 : 0);
         Store.save(this);
         if (d.sound) speaker.say(q.word.en, q.word.ko);
         render();

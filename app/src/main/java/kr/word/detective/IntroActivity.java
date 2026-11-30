@@ -23,24 +23,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 import kr.word.detective.core.Data;
-import kr.word.detective.core.Mission;
+import kr.word.detective.core.Quiz;
 
 /**
- * 만화 장면. 두 가지로 쓰인다.
- *  - 인트로(기본): 괴도아빠와 괴도엄마가 쪼꼬를 데려가고 "시키는 대로 하면 풀어 준다"는 쪽지를 남긴다.
- *  - 면회(meet=true): 도전장에서 80% 이상 맞혔을 때. 쪼꼬를 잠깐 만나고, 다시 헤어진다.
- *  - 속임(trick=true): 요구를 들어줬을 때. 풀어 달라고 하면 핑계를 대고 다음 요구를 내놓는다 (core/Mission).
+ * 만화 장면. mode 로 어떤 이야기인지 고른다.
+ *  - (없음) 인트로: 괴도 가족이 쪼꼬를 데려가고, 울던 나은이 괴도의 편지를 받고 탐정이 되기로 한다.
+ *  - clue : 단어장을 80% 이상 맞혀 단서를 받는다. 쪼꼬도 잠깐 만난다.
+ *  - dup  : 이미 단서를 받은 단어장을 다시 통과했을 때. 받고 보니 이미 가진 단서라 필요 없다.
+ *  - found: 단서 100개로 괴도의 위치를 찾아 만나러 간다 → 마지막 대결로 이어진다.
+ *  - win  : 마지막 대결에서 이겨 쪼꼬를 되찾는다.
  * 장면은 저절로 넘어가고, 화면을 누르면 바로 다음 장면으로 간다. [넘기기]는 언제든 끝낸다.
  */
 public class IntroActivity extends Activity {
     private static final int NIGHT = 0xFF16203A, GROUND = 0xFF24345C;
+    private static final int INTRO = 0, CLUE = 1, DUP = 2, FOUND = 3, WIN = 4;
 
-    private boolean trick, meet;
-    private String excuse = "", doneTask = "";    // 속임 장면: 방금 들어준 요구와 괴도의 핑계
+    private int mode;
     private Data d;
     private FrameLayout stage;
     private TextView caption, next, bubble, bang, card, title;
-    private ImageView hero, heroHappy, thief, mom, dog, photo;
+    private ImageView hero, heroHappy, thief, mom, sis, dog, photo, env;
     private View moon;
     private int W, H, scene = -1, last;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -51,28 +53,9 @@ public class IntroActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         d = Store.get(this);
-        trick = getIntent().getBooleanExtra("trick", false);
-        meet = getIntent().getBooleanExtra("meet", false);
-        last = trick || meet ? 2 : 5;
-        if (meet && b == null && !getIntent().getBooleanExtra("again", false)) {
-            d.meets++;
-            Store.save(this);
-        }
-        if (trick) {
-            if (b != null) {
-                excuse = b.getString("excuse", "");
-                doneTask = b.getString("doneTask", "");
-            } else if (Mission.done(d)) {
-                // 장면을 넘겨도 다음 요구로 넘어가도록 먼저 적어 둔다
-                excuse = Mission.excuse(d.stage);
-                doneTask = Mission.task(d.stage);
-                Mission.advance(d);
-                Store.save(this);
-            } else {
-                finish();
-                return;
-            }
-        }
+        String m = getIntent().getStringExtra("mode");
+        mode = "clue".equals(m) ? CLUE : "dup".equals(m) ? DUP : "found".equals(m) ? FOUND : "win".equals(m) ? WIN : INTRO;
+        last = mode == INTRO ? 6 : mode == DUP ? 1 : 2;
 
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(NIGHT);
@@ -86,7 +69,7 @@ public class IntroActivity extends Activity {
         GradientDrawable sg = Ui.round(this, 0x33FFFFFF, 18);
         skip.setBackground(sg);
         skip.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
-        Ui.click(skip, this::finish);
+        Ui.click(skip, () -> { if (mode == FOUND) leave(); else finish(); });
         top.addView(skip);
         root.addView(top);
 
@@ -103,7 +86,7 @@ public class IntroActivity extends Activity {
         caption.setLineSpacing(Ui.dp(this, 4), 1f);
         root.addView(caption, Ui.below(this, 12));
 
-        next = Ui.button(root, "다음  ▶", Ui.BTN_PRIMARY, () -> { if (scene >= last) finish(); else go(scene + 1); });
+        next = Ui.button(root, "다음  ▶", Ui.BTN_PRIMARY, () -> { if (scene >= last) leave(); else go(scene + 1); });
         setContentView(root);
 
         build();
@@ -114,11 +97,14 @@ public class IntroActivity extends Activity {
         });
     }
 
-    @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        out.putString("excuse", excuse);
-        out.putString("doneTask", doneTask);
+    /** 마지막 장면의 단추: 이야기가 이어지는 곳으로 간다 */
+    private void leave() {
+        if (mode == CLUE && d.bossOpen() && !d.bossWon) {
+            startActivity(new android.content.Intent(this, IntroActivity.class).putExtra("mode", "found"));
+        } else if (mode == FOUND) {
+            startActivity(new android.content.Intent(this, StudyActivity.class).putExtra("boss", true));
+        }
+        finish();
     }
 
     @Override
@@ -169,7 +155,13 @@ public class IntroActivity extends Activity {
         heroHappy = actor(R.drawable.fig_naeun_happy, 312, 900, 196);
         mom = actor(R.drawable.fig_mom, 246, 900, 228);
         dog = actor(R.drawable.fig_jjokko, 428, 520, 96);
+        sis = actor(R.drawable.fig_sis, 325, 900, 184);
         thief = actor(R.drawable.fig_dad, 308, 900, 196);
+        env = new ImageView(this);
+        env.setImageResource(R.drawable.letter);
+        env.setScaleType(ImageView.ScaleType.FIT_XY);
+        env.setAlpha(0f);
+        stage.addView(env, new FrameLayout.LayoutParams(Ui.dp(this, 130), Ui.dp(this, 90)));
 
         bubble = label(15, 0xFF1F2A44, 0xFFFFFFFF, 0xFF1F2A44);
         bang = Ui.text(this, "!", 40, true, 0xFFFFD54A);
@@ -284,7 +276,7 @@ public class IntroActivity extends Activity {
         scene = n;
         handler.removeCallbacksAndMessages(null);
         stopLoops();
-        for (View v : new View[] {hero, heroHappy, thief, mom, dog, bubble, bang, card}) { hide(v); v.setTranslationY(0f); }
+        for (View v : new View[] {hero, heroHappy, thief, mom, sis, dog, bubble, bang, card, env}) { hide(v); v.setTranslationY(0f); }
         hide(photo);
         photo.setScaleX(1f);
         photo.setScaleY(1f);
@@ -296,12 +288,26 @@ public class IntroActivity extends Activity {
                 v.setY(H * s[1] / 100f * 0.8f);
             }
         }
-        String name = (d.hero.isEmpty() ? "꼬마" : d.hero) + " 탐정";
         long hold;
-        if (meet) hold = meetScene(n, name); else if (trick) hold = trickScene(n, name); else hold = kidnapScene(n, name);
-        next.setText(n >= last ? (meet ? "또 만나자, 쪼꼬!" : trick ? "좋아, 이번엔 꼭!" : "쪼꼬 찾으러 가기!") : "다음  ▶");
+        String end;
+        switch (mode) {
+            case CLUE: hold = clueScene(n); end = d.bossOpen() && !d.bossWon ? "괴도를 찾으러 가기!" : "좋아, 다음 단서도 찾자!"; break;
+            case DUP: hold = dupScene(n); end = "다른 단어장으로 가자!"; break;
+            case FOUND: hold = foundScene(n); end = "대결 시작!"; break;
+            case WIN: hold = winScene(n); end = "쪼꼬야, 집에 가자!"; break;
+            default: hold = kidnapScene(n); end = "수사 시작!";
+        }
+        next.setText(n >= last ? end : "다음  ▶");
         Ui.style(next, n >= last ? Ui.BTN_GOOD : Ui.BTN_PRIMARY);
         if (n < last) handler.postDelayed(auto, hold);
+    }
+
+    /** 이름 뒤에 붙는 조사: 받침이 있으면 a, 없으면 b ("나은"+"은", "민지"+"는") */
+    private static String josa(String name, String a, String b) {
+        if (name.isEmpty()) return a;
+        char c = name.charAt(name.length() - 1);
+        boolean tail = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 != 0 : true;
+        return name + (tail ? a : b);
     }
 
     private void dropCard(String text, float fx, long delay) {
@@ -318,37 +324,50 @@ public class IntroActivity extends Activity {
         card.animate().y(H * 0.42f - card.getMeasuredHeight() / 2f).rotation(3f).setStartDelay(delay).setDuration(1100).setInterpolator(new BounceInterpolator()).start();
     }
 
-    private long kidnapScene(int n, String name) {
+    /** 편지 봉투가 하늘에서 떨어진다 */
+    private void dropLetter(float fx, float fy, long delay) {
+        env.animate().cancel();
+        int w = env.getLayoutParams().width, h = env.getLayoutParams().height;
+        env.setX(W * fx - w / 2f);
+        env.setY(-h);
+        env.setRotation(-14f);
+        env.setScaleX(1f);
+        env.setScaleY(1f);
+        env.setAlpha(1f);
+        env.animate().y(H * fy - h / 2f).rotation(6f).setStartDelay(delay).setDuration(1200).setInterpolator(new BounceInterpolator()).start();
+    }
+
+    /** 인트로: 납치 → 모르고 운다 → 괴도의 편지 → "탐정이 되어 찾겠어!" → 탐정 모드 */
+    private long kidnapScene(int n) {
+        String kid = d.hero.isEmpty() ? Data.DEFAULT_HERO : d.hero;
         title.setText("쪼꼬 납치 사건");
         switch (n) {
             case 0:
-                caption.setText("어느 조용한 밤, 탐정 사무소…\n" + name + "과 강아지 쪼꼬가 쉬고 있었다.");
+                caption.setText("어느 조용한 밤…\n" + josa(kid, "이와", "와") + " 강아지 쪼꼬가 함께 쉬고 있었다.");
                 put(hero, 0.30f);
                 put(dog, 0.60f);
                 bob(dog, 6, 700, 0);
                 return 4200;
             case 1:
-                caption.setText("살금살금…\n괴도아빠와 괴도엄마가 나타났다!");
-                put(hero, 0.30f);
-                put(dog, 0.60f);
+                caption.setText(josa(kid, "이", "가") + " 잠깐 자리를 비운 사이…\n살금살금, 괴도아빠와 괴도엄마가 나타났다!");
+                put(dog, 0.50f);
                 put(thief, 1.25f);
                 put(mom, -0.25f);
-                walk(thief, 0.88f, 200, 1800);
-                walk(mom, 0.08f, 600, 1800);
+                walk(thief, 0.86f, 200, 1800);
+                walk(mom, 0.10f, 600, 1800);
                 bob(thief, 5, 220, 200);
                 bob(mom, 5, 220, 600);
-                above(bang, dog, 0.60f, "?", 2000);
+                above(bang, dog, 0.50f, "?", 2000);
                 return 4600;
             case 2:
                 caption.setText("\"쪼꼬는 우리가 데려간다, 후후후!\"");
-                put(hero, 0.30f);
-                put(dog, 0.60f);
-                put(thief, 0.88f);
-                put(mom, 0.08f);
-                walk(thief, 0.78f, 0, 500);
-                walk(mom, 0.44f, 0, 700);
+                put(dog, 0.50f);
+                put(thief, 0.86f);
+                put(mom, 0.10f);
+                walk(thief, 0.70f, 0, 500);
+                walk(mom, 0.32f, 0, 700);
                 shake(dog, 500);
-                above(bubble, dog, 0.60f, "멍멍! 멍!", 600);
+                above(bubble, dog, 0.50f, "멍멍! 멍!", 600);
                 later(2300, () -> {
                     stopLoops();
                     dog.setRotation(0f);
@@ -359,43 +378,50 @@ public class IntroActivity extends Activity {
                 });
                 return 4800;
             case 3:
-                // 우는 장면: 쪼꼬를 찾는 전단지를 들고 울고 있다
-                caption.setText("쪼꼬가 사라졌다…\n" + name + "은 울면서 쪼꼬를 찾아다녔다.");
+                // 우는 장면: 누가 데려갔는지도 모른 채 전단지를 들고 울고 있다
+                caption.setText("돌아와 보니 쪼꼬가 없다…\n" + josa(kid, "은", "는") + " 영문도 모른 채 울면서 쪼꼬를 찾아다녔다.");
                 photo.setAlpha(1f);
                 photo.animate().scaleX(1.06f).scaleY(1.06f).setStartDelay(0).setDuration(6000).start();
                 return 6000;
             case 4:
-                caption.setText(d.stage == 0 ? "괴도아빠가 쪽지를 남기고 사라졌다." : "괴도아빠의 " + (d.stage + 1) + "번째 쪽지…\n지금까지 " + d.stage + "번이나 속았다!");
+                caption.setText("그때, 편지 한 통이 날아왔다.\n괴도 가족이 보낸 편지였다!");
                 put(hero, 0.20f);
-                above(bang, hero, 0.20f, "!", 300);
-                dropCard(Mission.demand(d.stage) + "\n— 괴도아빠", 0.66f, 700);
-                return 6500;
+                above(bang, hero, 0.20f, "!", 1500);
+                dropLetter(0.66f, 0.20f, 200);
+                later(1700, () -> dropCard("쪼꼬는 우리가 데리고 있다!\n우리가 내는 문제를 맞히면\n우리 위치 단서를 하나씩 주마.\n단서 " + Data.CLUES + "개를 모으면\n우리를 찾을 수 있을 거다.\n— 괴도 가족", 0.66f, 0));
+                return 7500;
+            case 5:
+                caption.setText(josa(kid, "은", "는") + " 눈물을 닦았다.\n\"탐정이 되어 쪼꼬를 찾겠어!\"");
+                put(heroHappy, 0.5f);
+                bob(heroHappy, 10, 380, 0);
+                above(bubble, heroHappy, 0.5f, "탐정이 되어 찾겠어!", 300);
+                return 5000;
             default:
-                caption.setText(name + ", 출동!\n시키는 대로 하면 쪼꼬를 풀어 준다는데…");
+                caption.setText(d.heroName() + " 탄생!\n단어장 문제를 " + Quiz.PASS + "% 이상 맞혀\n괴도의 위치 단서를 모으자. 단서 " + Data.CLUES + "개면 괴도를 찾을 수 있다!");
                 put(hero, 0.5f);
-                bob(hero, 10, 380, 0);
+                bob(hero, 8, 420, 0);
                 above(bubble, hero, 0.5f, "쪼꼬야, 기다려!", 300);
                 return 0;
         }
     }
 
-    /** 면회: 80% 이상 맞혀서 쪼꼬를 잠깐 만난다. 그리고 괴도아빠가 다시 데려간다. */
-    private long meetScene(int n, String name) {
-        title.setText("쪼꼬 면회  ·  " + d.meets + "번째");
+    /** 단서를 받는다. 쪼꼬도 잠깐 만난다. */
+    private long clueScene(int n) {
+        int clues = d.clues();
+        title.setText("괴도의 위치 단서  ·  " + clues + " / " + Data.CLUES);
         switch (n) {
             case 0:
-                caption.setText("괴도엄마: \"호호, " + Mission.MEET_PERCENT + "%나 넘게 맞혔네요.\n약속대로 쪼꼬를 잠깐만 만나게 해 줄게요~\"");
-                put(thief, 0.62f);
-                put(dog, 0.76f);
-                put(mom, 0.92f);
+                caption.setText("괴도엄마: \"호호, " + Quiz.PASS + "%를 넘겼네요.\n약속대로 우리 위치 단서를 하나 줄게요~\"");
+                put(thief, 0.66f);
+                put(mom, 0.90f);
                 put(hero, -0.25f);
-                walk(hero, 0.18f, 200, 1300);
+                walk(hero, 0.16f, 200, 1300);
                 bob(mom, 5, 300, 0);
-                bob(dog, 10, 200, 1200);
+                dropCard("🔎 괴도의 위치 단서\n" + clues + "번", 0.42f, 1200);
                 return 5200;
             case 1:
-                caption.setText("쪼꼬를 만났다!\n쪼꼬가 꼬리를 흔들며 달려온다.");
-                put(heroHappy, 0.26f);
+                caption.setText("그리고 쪼꼬를 잠깐 만났다!\n쪼꼬가 꼬리를 흔들며 달려온다.");
+                put(heroHappy, 0.24f);
                 put(thief, 0.78f);
                 put(mom, 0.94f);
                 put(dog, 0.66f);
@@ -403,11 +429,18 @@ public class IntroActivity extends Activity {
                 bob(dog, 14, 190, 200);
                 bob(heroHappy, 8, 320, 900);
                 above(bubble, dog, 0.50f, "멍멍! 멍!", 1100);
-                above(bang, heroHappy, 0.26f, "♥", 1300);
+                above(bang, heroHappy, 0.24f, "♥", 1300);
                 return 6000;
             default:
-                caption.setText("괴도아빠: \"면회 끝! 풀어 주는 건 내 요구를 들어준 다음이다.\"\n다음에도 " + Mission.MEET_PERCENT + "% 이상 맞히면 또 만날 수 있어요.");
-                put(hero, 0.22f);
+                if (d.bossOpen()) {
+                    caption.setText("괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았다!\n" + d.heroName() + ": \"단서를 참고로 괴도의 위치를 찾을 수 있어!\"");
+                    put(heroHappy, 0.5f);
+                    bob(heroHappy, 10, 360, 0);
+                    above(bang, heroHappy, 0.5f, "!", 300);
+                    return 0;
+                }
+                caption.setText("괴도아빠: \"여기까지! 쪼꼬를 찾고 싶으면 단서를 더 모아 오너라.\"\n괴도의 위치 단서 " + clues + " / " + Data.CLUES + "개  (앞으로 " + (Data.CLUES - clues) + "개)");
+                put(hero, 0.20f);
                 put(dog, 0.46f);
                 put(thief, 0.80f);
                 above(bubble, dog, 0.46f, "멍…", 300);
@@ -421,37 +454,103 @@ public class IntroActivity extends Activity {
         }
     }
 
-    /** 요구를 들어주고 쪼꼬를 풀어 달라고 하지만, 괴도 가족은 핑계를 대고 다음 요구를 내놓는다 */
-    private long trickScene(int n, String name) {
-        title.setText("괴도의 약속  ·  " + d.stage + "번째");
+    /** 이미 단서를 받은 단어장을 다시 통과했을 때: 단서를 받고 보니 이미 가진 것이다 */
+    private long dupScene(int n) {
+        title.setText("괴도의 위치 단서 확인");
         switch (n) {
             case 0:
-                caption.setText(name + ": \"시키는 대로 했어요!\n(" + doneTask + ")\n이제 쪼꼬를 풀어 주세요!\"");
-                put(thief, 0.64f);
-                put(dog, 0.78f);
-                put(mom, 0.92f);
-                put(hero, -0.25f);
-                walk(hero, 0.16f, 200, 1300);
-                bob(dog, 12, 220, 1200);
-                above(bubble, dog, 0.78f, "멍멍!", 1500);
+                caption.setText("괴도엄마: \"호호, 통과했네요.\n자, 우리 위치 단서를 받아요~\"");
+                put(mom, 0.86f);
+                put(hero, 0.18f);
+                bob(mom, 5, 300, 0);
+                dropCard("🔎 괴도의 위치 단서", 0.48f, 500);
+                return 4200;
+            default:
+                caption.setText(d.heroName() + "이 단서를 살펴보았다.\n\"어? 이건 이미 받았던 단서잖아. 이건 필요 없어!\"");
+                put(hero, 0.34f);
+                dropCard("🔎 이미 가지고 있는 단서", 0.66f, 0);
+                above(bubble, hero, 0.34f, "이미 받았던 단서야!", 900);
+                return 0;
+        }
+    }
+
+    /** 단서 100개로 괴도의 위치를 찾아 만나러 간다 */
+    private long foundScene(int n) {
+        title.setText("괴도의 위치를 찾았다");
+        switch (n) {
+            case 0:
+                caption.setText(d.heroName() + ": \"괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았어.\n단서를 참고로 괴도의 위치를 찾을 수 있어!\"");
+                put(hero, 0.28f);
+                dropCard("🔎 괴도의 위치 단서\n" + Data.CLUES + "개", 0.68f, 300);
+                above(bang, hero, 0.28f, "!", 1300);
                 return 5200;
             case 1:
-                caption.setText("괴도아빠: \"" + excuse + "\"");
-                put(hero, 0.16f);
-                put(thief, 0.64f);
-                put(dog, 0.78f);
-                put(mom, 0.92f);
-                bob(thief, 6, 160, 0);
-                bob(mom, 6, 160, 80);
-                above(bubble, thief, 0.60f, "후후후…", 200);
-                above(bang, hero, 0.16f, "?!", 1200);
-                return 6000;
+                caption.setText("단서가 가리킨 곳은…\n괴도 가족의 비밀 아지트!");
+                put(thief, 0.46f);
+                put(sis, 0.64f);
+                put(dog, 0.80f);
+                put(mom, 0.93f);
+                put(hero, -0.25f);
+                walk(hero, 0.13f, 300, 1400);
+                bob(dog, 12, 220, 1500);
+                above(bubble, dog, 0.80f, "멍멍!", 1700);
+                above(bang, thief, 0.46f, "?!", 1900);
+                return 5600;
             default:
-                caption.setText("괴도엄마: \"호호, 이것만 더 하면 정말 풀어 줄게요~\"\n(그래도 수고했으니 단서 +" + Mission.BONUS + "개)");
+                caption.setText("괴도아빠: \"여기까지 찾아오다니! 좋다, 마지막 대결이다.\n우리 셋이 내는 " + Quiz.BOSS + "문제를 " + Quiz.PASS + "% 이상 맞히면 쪼꼬를 돌려주마!\"");
+                put(hero, 0.13f);
+                put(thief, 0.46f);
+                put(sis, 0.64f);
+                put(dog, 0.80f);
+                put(mom, 0.93f);
+                bob(thief, 6, 170, 0);
+                bob(sis, 6, 170, 60);
+                bob(mom, 6, 170, 120);
+                above(bubble, thief, 0.46f, "덤벼라!", 300);
+                return 0;
+        }
+    }
+
+    /** 마지막 대결에서 이겼다: 쪼꼬를 되찾는다 */
+    private long winScene(int n) {
+        title.setText("사건 해결!");
+        switch (n) {
+            case 0:
+                caption.setText("괴도 가족: \"크으윽… 우리가 졌다!\"");
                 put(hero, 0.14f);
-                put(mom, 0.90f);
-                bob(mom, 5, 300, 0);
-                dropCard(Mission.demand(d.stage) + "\n— 괴도아빠", 0.52f, 300);
+                put(thief, 0.46f);
+                put(sis, 0.64f);
+                put(dog, 0.80f);
+                put(mom, 0.93f);
+                shake(thief, 0);
+                shake(sis, 40);
+                shake(mom, 80);
+                above(bubble, thief, 0.46f, "이럴 수가!", 300);
+                return 4600;
+            case 1:
+                caption.setText("쪼꼬가 달려온다!\n\"멍멍! 멍!\"");
+                put(heroHappy, 0.24f);
+                put(thief, 0.70f);
+                put(sis, 0.84f);
+                put(mom, 0.96f);
+                put(dog, 0.60f);
+                walk(dog, 0.44f, 200, 900);
+                bob(dog, 14, 190, 200);
+                bob(heroHappy, 8, 320, 900);
+                above(bang, heroHappy, 0.24f, "♥", 1200);
+                later(2200, () -> {
+                    dash(thief, 1.5f, 0);
+                    dash(sis, 1.45f, 60);
+                    dash(mom, 1.4f, 120);
+                });
+                return 5600;
+            default:
+                caption.setText(d.heroName() + "이 괴도 가족을 무찌르고 쪼꼬를 되찾았다!\n사건 해결! 정말 잘했어요.");
+                put(heroHappy, 0.38f);
+                put(dog, 0.62f);
+                bob(heroHappy, 10, 360, 0);
+                bob(dog, 14, 200, 80);
+                above(bubble, dog, 0.62f, "멍멍! ♥", 300);
                 return 0;
         }
     }

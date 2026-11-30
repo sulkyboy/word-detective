@@ -29,4 +29,9 @@ public class App extends Application {
 
     static String lastCrash(Context c) { return c.getSharedPreferences("wd", Context.MODE_PRIVATE).getString("crash", ""); }
     static void clearCrash(Context c) { c.getSharedPreferences("wd", Context.MODE_PRIVATE).edit().remove("crash").apply(); }
+
+    /** 화면 확인용 빌드(-PuiTest)인지: 시험 전용 화면이 함께 들어 있을 때만 참. 설치용 빌드에서는 항상 거짓. */
+    static boolean uiTest() {
+        try { Class.forName("kr.word.detective.OcrTestActivity"); return true; } catch (Throwable t) { return false; }
+    }
 }

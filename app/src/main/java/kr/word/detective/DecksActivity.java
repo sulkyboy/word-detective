@@ -61,11 +61,12 @@ public class DecksActivity extends SubActivity {
         Ui.button(make, "직접 입력하거나 붙여넣기", Ui.BTN_PLAIN, this::typeIn);
 
         if (d.decks.isEmpty()) {
-            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "아직 사건 파일이 없어요. 단어장을 찍어서 첫 사건을 시작해요!", Ui.ACCENT);
+            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "아직 단어장이 없어요. 단어장을 찍으면 괴도가 문제를 내요. 80% 이상 맞히면 괴도의 위치 단서를 받아요!", Ui.ACCENT);
             return;
         }
         LinearLayout list = Ui.card(page);
-        list.addView(Ui.heading(this, "내 단어장"));
+        list.addView(Ui.heading(this, "내 단어장  ·  괴도의 위치 단서 " + d.clues() + " / " + Data.CLUES + "개"));
+        list.addView(Ui.note(this, "단어장을 눌러 괴도의 문제를 풀어요. 한 판에서 80% 이상 맞히면 그 단어장의 괴도의 위치 단서를 받아요."));
         for (int i = d.decks.size() - 1; i >= 0; i--) {
             final Deck deck = d.decks.get(i);
             LinearLayout row = Ui.column(this);
@@ -73,9 +74,10 @@ public class DecksActivity extends SubActivity {
             int p = Ui.dp(this, 12);
             row.setPadding(p, p, p, p);
             row.addView(Ui.text(this, deck.name, 16, true, Ui.INK));
-            int n = deck.words.size();
-            row.addView(Ui.note(this, "단어 " + n + "개  ·  다 외운 단어 " + deck.mastered() + "개"));
-            Ui.bar(row, n == 0 ? 0 : 100 * deck.mastered() / n, Ui.GOOD);
+            int n = deck.ready();
+            row.addView(Ui.text(this, deck.cleared ? "🔎 괴도의 위치 단서 받음" : deck.plays > 0 ? "단서 아직 (가장 잘한 점수 " + deck.best + "점)" : "아직 풀지 않았어요",
+                    13, true, deck.cleared ? Ui.GOOD : Ui.ACCENT));
+            row.addView(Ui.note(this, "단어 " + n + "개  ·  문제 " + n * 3 + "개"));
             Ui.click(row, () -> startActivity(new Intent(this, DeckActivity.class).putExtra("deck", deck.id)));
             list.addView(row, Ui.below(this, 8));
         }

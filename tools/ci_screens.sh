@@ -145,33 +145,63 @@ import sys, time
 z = sys.argv[1].strip() or '+0000'
 off = (int(z[1:3]) * 3600 + int(z[3:5]) * 60) * (-1 if z[0] == '-' else 1)
 print((int(time.time()) + off) // 86400)" "$(adb shell date +%z | tr -d '\r')")
-python3 - "$TODAY" > "$OUT/seed.json" <<'PY'
+python3 - "$TODAY" "$OUT" <<'PY'
 import json, sys
-t = int(sys.argv[1])
+t = int(sys.argv[1]); out = sys.argv[2]
 src = [("apple","사과"),("beautiful","아름다운"),("library","도서관"),("run","달리다, 뛰다"),("vegetable","채소"),
        ("remember","기억하다"),("get up","일어나다"),("weather","날씨"),("different","다른"),("important","중요한")]
-words = []
-for i, (en, ko) in enumerate(src):
-    w = {"en": en, "ko": ko, "seen": 1 if i < 7 else 0, "box": [0,1,2,3,4,0,1,0,0,0][i], "due": t - 1 if i < 7 else 0,
-         "right": [1,2,3,4,6,0,1,0,0,0][i], "wrong": [3,1,0,1,0,2,0,0,0,0][i]}
-    words.append(w)
-d = {"intro": 0, "stage": 2, "mSolved": 7, "mPoints": 200, "hero": "지우", "points": 260, "solved": 7, "streak": 3, "lastDay": t - 1, "perSession": 5, "timer": 0, "sound": 1, "nextId": 3,
-     "history": [{"d": t - 3, "a": 10, "r": 6}, {"d": t - 2, "a": 12, "r": 9}, {"d": t - 1, "a": 10, "r": 9}],
-     "decks": [{"id": 1, "name": "Day 1 (3단원)", "words": words},
-               {"id": 2, "name": "학원 단어 11월 4주", "words": [{"en": "bridge", "ko": "다리"}, {"en": "quiet", "ko": "조용한"}, {"en": "borrow", "ko": ""}]}]}
-print(json.dumps(d, ensure_ascii=False))
+def base(cleared_fillers, intro=0):
+    words = [{"en": en, "ko": ko, "right": [1,2,3,4,6,0,1,0,0,0][i], "wrong": [3,1,0,1,0,2,0,0,0,0][i], "miss": [5,2,0,0,0,7,0,0,0,0][i]} for i, (en, ko) in enumerate(src)]
+    decks = [{"id": 1, "name": "Day 1 (3단원)", "cleared": 0, "best": 63, "plays": 2, "words": words},
+             {"id": 2, "name": "학원 단어 11월 4주", "cleared": 0, "best": 0, "plays": 0,
+              "words": [{"en": "bridge", "ko": "다리"}, {"en": "quiet", "ko": "조용한"}, {"en": "borrow", "ko": ""}]}]
+    for i in range(cleared_fillers):
+        decks.append({"id": 10 + i, "name": "Day %d" % (i + 2), "cleared": 1, "best": 80 + i % 21, "plays": 1 + i % 3,
+                      "words": [{"en": "word%s" % chr(97 + i % 26) + chr(97 + i // 26), "ko": "낱말", "right": 3}]})
+    return {"intro": intro, "hero": "", "named": 1, "streak": 3, "lastDay": t - 1, "timer": 0, "sound": 1, "nextId": 200,
+            "history": [{"d": t - 3, "a": 30, "r": 19}, {"d": t - 2, "a": 36, "r": 30}, {"d": t - 1, "a": 30, "r": 27}], "decks": decks}
+for name, d in [("seed", base(3)), ("seed_intro", base(3, 1)), ("seed_99", base(99)), ("seed_100", base(100))]:
+    open("%s/%s.json" % (out, name), "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False))
 PY
 
-# ---- 1) 처음 깔았을 때
+tap_edit() {   # 글자 넣는 칸을 누른다
+  unblock
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  xy=$(python3 - "$OUT/ui.xml" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+m = re.search(r'<node[^>]*?class="android.widget.EditText"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+if m: print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
+PY
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; echo "tap edit at $xy"; else echo "tap edit: not found"; fi
+}
+
+english_answer() {   # 지금 문제가 영어를 묻는 문제(B·C)면 정답을, 뜻을 묻는 문제(A)면 빈 줄을 낸다
+  python3 - "$OUT/ui.xml" <<'PY'
+import re, sys
+pairs = {"apple":"사과","beautiful":"아름다운","library":"도서관","run":"달리다, 뛰다","vegetable":"채소","remember":"기억하다","get up":"일어나다","weather":"날씨","different":"다른","important":"중요한","bridge":"다리","quiet":"조용한"}
+x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+texts = [m.group(1) for m in re.finditer(r'text="([^"]*)"', x) if m.group(1).strip()]
+print(next((k.replace(" ", "%s") for k, v in pairs.items() if v in texts), ""))
+PY
+}
+
+scenes() {   # 만화 장면을 [다음]으로 넘기며 찍는다 ($1 = 파일 이름 머리, $2 = 마지막 단추 글자)
+  for k in 0 1 2 3 4 5 6 7; do
+    shot "$1_scene$k" 1.8
+    if has "$2"; then return 0; fi
+    tap "다음  ▶"
+  done
+}
+
+# ---- 1) 처음 깔았을 때: 인트로 → 탐정 이름(기본값 그대로) → 빈 첫 화면
 seed
 start HomeActivity
-for k in 0 1 2 3 4 5 6 7; do          # 인트로 장면들: [다음]을 눌러 가며 한 장씩 찍는다
-  shot "00_intro_scene$k" 1.6
-  if has "쪼꼬 찾으러 가기!"; then break; fi
-  tap "다음  ▶"
-done
-tap "쪼꼬 찾으러 가기!";  shot 01_first_run 3
-adb shell input text "Jiu"; tap "정했어요";  shot 02_home_empty 2
+scenes 00_intro "수사 시작!"
+tap "수사 시작!";        shot 01_first_run_name 3
+tap "정했어요";          shot 02_home_empty 2
 start DecksActivity;     shot 03_decks_empty
 tap "직접 입력하거나 붙여넣기";            shot 04_type_in 2
 adb shell input keyevent KEYCODE_BACK; adb shell input keyevent KEYCODE_BACK
@@ -181,6 +211,7 @@ seed "$OUT/seed.json"
 start HomeActivity;      shot 10_home
 swipe_up;                shot 11_home_bottom 1.5
 start DecksActivity;     shot 12_decks
+swipe_up;                shot 12b_decks_bottom 1.5
 start DeckActivity --el deck 1;   shot 13_deck
 swipe_up;                shot 14_deck_bottom 1.5
 start EditActivity --el deck 1;   shot 15_edit
@@ -191,78 +222,83 @@ start SettingsActivity;  shot 18_settings
 swipe_up;                shot 19_settings_bottom 1.5
 adb shell input keyevent KEYCODE_BACK
 
-# ---- 3) 공부 한 판: 문제 종류가 섞여 나오므로 화면마다 찍으면서 끝까지 간다
+# ---- 3) 단어장 한 판 (단어 2개 → 6문제): 영어를 묻는 문제는 써서 맞히고, 뜻을 묻는 문제는 모른다고 한다 → 66% 로 단서 실패
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
-start StudyActivity
+start StudyActivity --el deck 2
 n=0
-for step in $(seq 1 26); do
+for step in $(seq 1 16); do
   n=$((n+1)); shot "20_study_$(printf %02d $n)" 2
-  if has "한 판 더!"; then break; fi
-  if has "기억했어요!"; then tap "기억했어요!"
-  elif has "다음 문제"; then tap "다음 문제"
-  elif has "사건 마무리하기"; then tap "사건 마무리하기"
-  elif has "보기에서 고르기 (단서가 절반)" && [ $((step % 3)) -ne 0 ]; then
-    tap "보기에서 고르기 (단서가 절반)"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.5
-    # 보기 가운데 정답을 누른다 (시험 단어의 뜻/영어를 알고 있으므로)
-    python3 - "$OUT/ui.xml" > "$OUT/pick.txt" <<'PY'
-import re, sys
-pairs = {"apple":"사과","beautiful":"아름다운","library":"도서관","run":"달리다, 뛰다","vegetable":"채소","remember":"기억하다","get up":"일어나다","weather":"날씨","different":"다른","important":"중요한","bridge":"다리","quiet":"조용한"}
-x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
-texts = [m.group(1) for m in re.finditer(r'text="([^"]*)"', x) if m.group(1).strip()]
-ans = ""
-for t in texts:
-    if t in pairs: ans = pairs[t]                         # 영어를 보여 주고 뜻을 묻는 문제
-for k, v in pairs.items():
-    if v in texts and k in texts and not ans: ans = k     # 뜻을 보여 주고 영어를 묻는 문제
-print(ans)
-PY
-    tap "$(cat "$OUT/pick.txt")"
-  elif has "쪼꼬에게 힌트 받기" && [ $((step % 2)) -eq 0 ]; then
-    tap "쪼꼬에게 힌트 받기"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.5; tap "모르겠어요"
+  if has "돌아가기"; then break; fi
+  if has "다음 문제"; then tap "다음 문제"; continue; fi
+  if has "결과 보기"; then tap "결과 보기"; continue; fi
+  ans=$(english_answer)
+  if [ $n -eq 1 ]; then tap "쪼꼬의 단어힌트"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.5; fi
+  if [ -n "$ans" ]; then
+    tap_edit; sleep 0.6; adb shell input text "$ans"; n=$((n+1)); shot "20_study_$(printf %02d $n)" 1.2; tap "확인"
   else tap "모르겠어요"
   fi
 done
+swipe_up;                shot 21_result_fail_bottom 1.5
 adb shell input keyevent KEYCODE_BACK
 
-# ---- 4) 짝 맞추기
-start MatchActivity --el deck 1;  shot 30_match
-tap "apple"; tap "사과";           shot 31_match_one_right 1.5
-tap "run"; tap "채소";             shot 32_match_wrong 0.3
+# ---- 4) 틀린 문제 따로 공부하기
+start StudyActivity --ez review true;   shot 30_review 2
 adb shell input keyevent KEYCODE_BACK
 
-# ---- 5) 미해결 사건, 휴대폰 글자를 크게 해 둔 경우
-start StudyActivity --ez unsolved true;  shot 40_unsolved 2
+# ---- 5) 80% 이상으로 통과 → 단서 + 쪼꼬 만남 (마지막 문제로 건너뛰는 시험용 길)
+seed "$OUT/seed.json"
+start StudyActivity --el deck 2 --ei testRight 5;   shot 40_last_question 2
+tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+scenes 41_clue "좋아, 다음 단서도 찾자!"
+tap "좋아, 다음 단서도 찾자!";   shot 42_result_pass 2.5
+swipe_up;                shot 42b_result_pass_bottom 1.5
 adb shell input keyevent KEYCODE_BACK
-adb shell am force-stop $PKG
+start HomeActivity;      shot 43_home_after_clue 2.5
+# 같은 단어장을 다시 통과 → 받고 보니 이미 가진 단서
+start StudyActivity --el deck 2 --ei testRight 5;   sleep 2
+tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+scenes 44_dup "다른 단어장으로 가자!"
+tap "다른 단어장으로 가자!";     shot 45_result_dup 2.5
+adb shell input keyevent KEYCODE_BACK
+
+# ---- 6a) 100번째 단서 → 괴도의 위치를 찾는다 → 아지트 → 마지막 대결
+seed "$OUT/seed_99.json"
+start HomeActivity;      shot 50_home_99 2.5
+start StudyActivity --el deck 2 --ei testRight 5;   sleep 2
+tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+scenes 51_clue100 "괴도를 찾으러 가기!"
+tap "괴도를 찾으러 가기!"
+scenes 52_found "대결 시작!"
+tap "대결 시작!";        shot 53_boss_question 2.5
+adb shell input keyevent KEYCODE_BACK; adb shell input keyevent KEYCODE_BACK
+# ---- 6b) 단서 100개인 첫 화면, 대결에서 지고 이기는 경우
+seed "$OUT/seed_100.json"
+start HomeActivity;      shot 54_home_100 2.5
+swipe_up;                shot 54b_home_100_bottom 1.5
+start StudyActivity --ez boss true --ei testRight 10;   sleep 2
+tap "모르겠어요"; sleep 1.5; tap "결과 보기";   shot 55_boss_lost 2.5
+adb shell input keyevent KEYCODE_BACK
+start StudyActivity --ez boss true --ei testRight 29;   sleep 2
+tap "모르겠어요"; sleep 1.5; tap "결과 보기"
+scenes 56_win "쪼꼬야, 집에 가자!"
+tap "쪼꼬야, 집에 가자!";  shot 57_boss_won 2.5
+adb shell input keyevent KEYCODE_BACK
+start HomeActivity;      shot 58_home_won 2.5
+
+# ---- 7) 휴대폰 글자를 크게 해 둔 경우, 인트로 넘기기
+seed "$OUT/seed.json"
 adb shell settings put system font_scale 1.3
-start HomeActivity;      shot 41_home_sysfont_13 3
-start StudyActivity;     shot 42_study_sysfont_13 3
+start HomeActivity;      shot 60_home_sysfont_13 3
+start StudyActivity --el deck 1;   shot 61_study_sysfont_13 3
+swipe_up;                shot 61b_study_sysfont_13_bottom 1.5
 adb shell settings put system font_scale 1.0
 adb shell am force-stop $PKG
-
-# ---- 5b) 인트로 넘기기, 속임 장면 (요구를 다 들어준 상태로 바꿔서 연다)
-sed -e 's/"intro": 0/"intro": 1/' "$OUT/seed.json" > "$OUT/seed_intro.json"
 seed "$OUT/seed_intro.json"
-start HomeActivity;      shot 60_intro_again 2
-adb shell input tap 540 900; sleep 0.5; adb shell input tap 540 900; sleep 0.5; adb shell input tap 540 900;  shot 60b_intro_cry 1.5
-tap "넘기기  ▶▶";        shot 61_after_skip 2
-sed -e 's/"mPoints": 200/"mPoints": 150/' "$OUT/seed.json" > "$OUT/seed_trick.json"
-seed "$OUT/seed_trick.json"
-start HomeActivity;      shot 62_trick_scene0 2.5
-tap "다음  ▶";           shot 63_trick_scene1 2
-tap "다음  ▶";           shot 64_trick_scene2 2.5
-tap "좋아, 이번엔 꼭!";  shot 65_home_next_demand 2.5
-rm -f "$OUT/seed_intro.json" "$OUT/seed_trick.json"
+start HomeActivity;      shot 62_intro_again 2
+tap "넘기기  ▶▶";        shot 63_after_skip 2
+rm -f "$OUT"/seed_*.json
 
-# ---- 5c) 면회 장면 (80% 이상 맞혔을 때)
-seed "$OUT/seed.json"
-start IntroActivity --ez meet true;  shot 66_meet_scene0 2
-adb shell input tap 540 900;         shot 67_meet_scene1 2.5
-adb shell input tap 540 900;         shot 68_meet_scene2 1.2
-shot 68b_meet_scene2_after 2
-adb shell input keyevent KEYCODE_BACK
-
-# ---- 6) 글자 인식: 시험용 단어장 그림을 실제 인식에 넣어 본다
+# ---- 8) 글자 인식: 시험용 단어장 그림을 실제 인식에 넣어 본다
 adb shell mkdir -p /sdcard/Android/data/$PKG/files
 adb push tools/ocr_test.png /sdcard/Android/data/$PKG/files/test.png
 start OcrTestActivity;   shot 50_ocr 20
@@ -276,14 +312,13 @@ adb shell am force-stop $PKG
 start OcrTestActivity --es file test3.jpg --es out out3.txt;   shot 52_ocr_photo_like 20
 adb exec-out cat /sdcard/Android/data/$PKG/files/out3.txt > "$OUT/52_ocr_photo_like_full.txt"
 
-# ---- 7) 새 단어장을 저장하면 바로 그 단어장 화면으로, 거기서 문제 풀이로
+# ---- 9) 새 단어장을 저장하면 바로 그 단어장 화면으로
 seed "$OUT/seed.json"
 start DecksActivity;     sleep 2
 tap "직접 입력하거나 붙여넣기"; sleep 1.5
 adb shell input text "river"; sleep 0.5
 tap "다음";              shot 70_new_deck_edit 2
 tap "이대로 저장";       shot 71_after_save 2.5
-tap "이 단어장으로 도전장 받기";  shot 72_study_from_new_deck 2.5
 
 # ---- 기록: 앱이 죽은 흔적
 adb logcat -d > "$OUT/logcat_all.txt" 2>/dev/null

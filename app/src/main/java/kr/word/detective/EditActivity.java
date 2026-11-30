@@ -101,7 +101,7 @@ public class EditActivity extends SubActivity {
             Word o = deck != null ? origin.get(i) : null;
             Word w = new Word(en, ko);
             if (o != null && o.en.equalsIgnoreCase(en)) {   // 같은 단어면 공부 기록을 잇는다
-                w.seen = o.seen; w.box = o.box; w.due = o.due; w.right = o.right; w.wrong = o.wrong;
+                w.right = o.right; w.wrong = o.wrong; w.miss = o.miss;
             }
             out.add(w);
         }
@@ -123,7 +123,7 @@ public class EditActivity extends SubActivity {
         deck.words.addAll(out);
         Store.save(this);
         Toast.makeText(this, "단어 " + out.size() + "개를 저장했어요.", Toast.LENGTH_SHORT).show();
-        // 새로 만든 단어장은 바로 그 단어장 화면으로 (거기서 [도전장 받기]로 문제를 푼다)
+        // 새로 만든 단어장은 바로 그 단어장 화면으로 (거기서 [괴도의 문제 풀기]로 문제를 푼다)
         if (fresh) startActivity(new android.content.Intent(this, DeckActivity.class).putExtra("deck", deck.id).putExtra("fresh", true));
         finish();
     }

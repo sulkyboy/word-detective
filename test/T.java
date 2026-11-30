@@ -111,45 +111,58 @@ public class T {
         eq("ko short", false, Judge.meaning("개", Arrays.asList("개나리")));
         eq("ko short ok", true, Judge.meaning("개", Arrays.asList("개")));
 
-        // 복습 간격
-        Word w = new Word("apple", "사과"); w.seen = true;
-        Srs.right(w, 100); eq("box1", "1/101", w.box + "/" + w.due);
-        Srs.right(w, 101); eq("box2", "2/103", w.box + "/" + w.due);
-        Srs.wrong(w, 103); eq("box0", "0/103", w.box + "/" + w.due);
-        eq("unsolved", true, Srs.unsolved(w));
-
-        // 문제 만들기
+        // 문제 만들기: 단어 10개 → 30문제 (A·B·C 한 번씩, 중복 없음, 같은 단어가 바로 이어지지 않음)
         List<Word> pool = new ArrayList<Word>();
-        String[][] src = {{"apple","사과"},{"book","책"},{"cat","고양이"},{"dog","개"},{"egg","달걀"},{"fish","물고기"}};
+        String[][] src = {{"apple","사과"},{"book","책"},{"cat","고양이"},{"dog","개"},{"egg","달걀"},{"fish","물고기"},{"boy","소년"},{"girl","소녀"},{"run","달리다"},{"sky","하늘"},{"empty",""}};
         for (String[] s : src) pool.add(new Word(s[0], s[1]));
-        pool.get(0).seen = true; pool.get(0).due = 5; pool.get(0).box = 1;
-        List<Quiz.Q> qs = Quiz.build(pool, pool, 10, 3, false, new Random(1));
-        int intro = 0, quiz = 0; boolean hasDue = false;
-        for (Quiz.Q q : qs) { if (q.type == Quiz.INTRO) intro++; else { quiz++; if (q.type != Quiz.SPELL) { eq("choices", 4, q.choices.size()); eq("has answer", true, q.choices.contains(q.type == Quiz.EN_KO ? q.word.ko : q.word.en)); } } if (q.word.en.equals("apple")) hasDue = true; }
-        eq("quiz count", 3, quiz); eq("intro count", 2, intro); eq("due first", true, hasDue);
-        eq("hint en", "a _ _ _ _", Quiz.hint(qs.get(0).word.en.equals("apple") ? new ArrayList<Quiz.Q>(Quiz.build(Arrays.asList(pool.get(0)), pool, 10, 1, false, new Random(3))).get(0).type == Quiz.EN_KO ? null == null ? fakeSpell(pool) : null : fakeSpell(pool) : fakeSpell(pool)));
+        for (int seed = 0; seed < 50; seed++) {
+            List<Quiz.Q> qs = Quiz.forDeck(pool, new Random(seed));
+            eq("30 questions", 30, qs.size());
+            Set<String> seen = new HashSet<String>(); int sis = 0, adjacent = 0, sisRun = 0;
+            for (int i = 0; i < qs.size(); i++) {
+                Quiz.Q q = qs.get(i);
+                if (!seen.add(q.word.en + q.type)) eq("no duplicate", "unique", q.word.en + q.type);
+                if (i > 0 && qs.get(i - 1).word == q.word) adjacent++;
+                if (q.asker == Quiz.SIS) { sis++; if (i > 0 && qs.get(i - 1).asker == Quiz.SIS) sisRun++; }
+                if (q.asker != Quiz.SIS && i > 0 && qs.get(i - 1).asker != Quiz.SIS && qs.get(i - 1).asker == q.asker) eq("askers alternate", "alternate", "same twice at " + i);
+            }
+            eq("no same word in a row (seed " + seed + ")", 0, adjacent);
+            eq("sis never twice in a row", 0, sisRun);
+            eq("first is not sis", true, qs.get(0).asker != Quiz.SIS);
+            if (sis > 10) eq("sis only sometimes", "<=10", sis);
+        }
+        // 힌트 수: 20%, 올림
+        eq("hints 30", 6, Quiz.hints(30)); eq("hints 3", 1, Quiz.hints(3)); eq("hints 12", 3, Quiz.hints(12)); eq("hints 15", 3, Quiz.hints(15)); eq("hints 0", 0, Quiz.hints(0));
+        // 통과 기준 80%
+        eq("pass 24/30", true, Quiz.passed(24, 30)); eq("fail 23/30", false, Quiz.passed(23, 30)); eq("pct", 76, Quiz.percent(23, 30));
+        // 힌트 내용
+        Quiz.Q qa = null, qc = null;
+        for (Quiz.Q q : Quiz.forDeck(pool, new Random(1))) { if (q.word.en.equals("apple") && q.type == Quiz.A) qa = q; if (q.word.en.equals("apple") && q.type == Quiz.C) qc = q; }
+        eq("hint A", "사 ○", Quiz.hint(qa)); eq("hint C", "a _ _ _ _", Quiz.hint(qc));
+        // 따로 공부하기: 틀린 문제만
+        pool.get(0).miss = Quiz.bit(Quiz.A) | Quiz.bit(Quiz.C); pool.get(3).miss = Quiz.bit(Quiz.B);
+        List<Quiz.Q> rv = Quiz.forReview(pool, new Random(2));
+        eq("review size", 3, rv.size());
+        // 마지막 대결: 30문제, 중복 없음, 틀린 문제 포함
+        List<Word> many = new ArrayList<Word>();
+        for (int i = 0; i < 40; i++) { Word w = new Word("word" + (char) ('a' + i % 26) + i, "뜻" + i); if (i < 5) w.miss = 7; many.add(w); }
+        List<Quiz.Q> boss = Quiz.forBoss(many, Quiz.BOSS, new Random(3));
+        Set<String> bs = new HashSet<String>(); int missed = 0;
+        for (Quiz.Q q : boss) { bs.add(q.word.en + q.type); if ((q.word.miss & Quiz.bit(q.type)) != 0) missed++; }
+        eq("boss size", 30, boss.size()); eq("boss unique", 30, bs.size()); eq("boss has missed ones", true, missed >= 10);
+        eq("boss small pool", 6, Quiz.forBoss(pool.subList(0, 2), Quiz.BOSS, new Random(4)).size());
 
-        // 저장하고 다시 읽기
-        Data d = new Data(); d.hero = "민\"지"; d.points = 120; Deck dk = new Deck(); dk.id = d.nextId++; dk.name = "Day 1"; dk.words.addAll(pool); d.decks.add(dk);
-        d.intro = false;
-        // 괴도의 요구: 사진 → 한 판 → 단서 100 → (두 판, 미해결 0, 짝 맞추기, 외운 단어 3, 단서 150) 되풀이
-        eq("m0", "단어장 사진 찍어 오기/true", Mission.task(d.stage) + "/" + Mission.done(d));
-        Mission.advance(d); eq("bonus", 140, d.points); eq("m1", false, Mission.done(d));
-        d.solved++; eq("m1 done", true, Mission.done(d));
-        Mission.advance(d); eq("m2", "단서 100개 모으기/0", Mission.task(d.stage) + "/" + Mission.have(d));
-        d.points += 60; eq("m2 have", 60, Mission.have(d)); d.points += 60; eq("m2 done", true, Mission.done(d));
-        Mission.advance(d); eq("m3", "도전장 2판 끝내기", Mission.task(d.stage));
-        d.solved += 2; Mission.advance(d); eq("m4", Mission.UNSOLVED, Mission.type(d.stage)); eq("m4 not yet", false, Mission.done(d));
-        d.solved++; eq("m4 done", true, Mission.done(d));
-        Mission.advance(d); eq("m5", Mission.MATCH, Mission.type(d.stage)); d.matches++; eq("m5 done", true, Mission.done(d));
-        Mission.advance(d); eq("m6", Mission.MASTER, Mission.type(d.stage)); pool.get(1).box = 3; pool.get(2).box = 4; eq("m6 have", 2, Mission.have(d));
-        pool.get(3).box = 3; Mission.advance(d); eq("m7", "단서 150개 모으기", Mission.task(d.stage)); eq("m8", "도전장 2판 끝내기", Mission.task(d.stage + 1)); eq("m12", 200, Mission.need(d.stage + 5));
-        eq("meet 8/10", true, Mission.canMeet(10, 8)); eq("meet 7/10", false, Mission.canMeet(10, 7)); eq("meet 4/5", true, Mission.canMeet(5, 4)); eq("meet 2/2", false, Mission.canMeet(2, 2));
-        for (int st = 0; st < 12; st++) if (Mission.demand(st).isEmpty() || Mission.excuse(st).isEmpty()) eq("texts " + st, "non-empty", "empty");
-        d.record(200, 10, 8); d.record(201, 5, 5); d.record(203, 5, 1);
+        // 저장하고 다시 읽기, 단서
+        Data d = new Data(); d.hero = "민\"지"; d.named = true; d.intro = false;
+        for (int i = 0; i < 3; i++) { Deck dk = new Deck(); dk.id = d.nextId++; dk.name = "Day " + (i + 1); dk.words.addAll(pool); dk.cleared = i < 2; dk.best = 70 + i * 10; dk.plays = i; d.decks.add(dk); }
+        d.record(200, 30, 25); d.record(201, 30, 30); d.record(203, 30, 10);
         Data e = Data.fromJson(d.toJson());
         eq("roundtrip", d.toJson(), e.toJson());
-        eq("streak", 1, e.streak); eq("live streak", 0, e.liveStreak(205)); eq("stage kept", 7, e.stage);
+        eq("clues", 2, e.clues()); eq("boss closed", false, e.bossOpen()); eq("streak", 1, e.streak); eq("live streak", 0, e.liveStreak(205));
+        eq("ready", 10, e.decks.get(0).ready()); eq("miss count", 9, e.missCount());
+        eq("default hero", "나은 탐정", new Data().heroName()); eq("old default name", "나은 탐정", Data.fromJson("{\"hero\":\"꼬마\"}").heroName());
+        Data full = new Data(); for (int i = 0; i < Data.CLUES; i++) { Deck dk = new Deck(); dk.cleared = true; full.decks.add(dk); }
+        eq("boss open", true, full.bossOpen());
         System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
     }
     static List<Lines.Box> load(String file) {
@@ -163,11 +176,5 @@ public class T {
             }
         } catch (Exception e) { throw new RuntimeException(e); }
         return out;
-    }
-    static Quiz.Q fakeSpell(List<Word> pool) {
-        // 스펠링 문제가 나올 때까지 만든다
-        Word w = pool.get(0);
-        for (int s = 0; s < 200; s++) { List<Quiz.Q> q = Quiz.build(Arrays.asList(w), pool, 10, 1, false, new Random(s)); if (q.get(0).type == Quiz.SPELL) return q.get(0); }
-        throw new RuntimeException("no spell question");
     }
 }

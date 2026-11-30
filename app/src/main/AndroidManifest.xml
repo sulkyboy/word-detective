@@ -34,13 +34,12 @@
         <activity android:name=".IntroActivity" android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
-        <activity android:name=".DecksActivity" android:exported="false" android:label="사건 파일 (단어장)" />
+        <activity android:name=".DecksActivity" android:exported="false" android:label="단어장" />
         <activity android:name=".DeckActivity" android:exported="false" android:label="단어장" />
         <activity android:name=".EditActivity" android:exported="false" android:label="단어 확인·고치기"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".StudyActivity" android:exported="false" android:label="괴도의 도전장"
+        <activity android:name=".StudyActivity" android:exported="false" android:label="괴도의 문제"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".MatchActivity" android:exported="false" android:label="짝 맞추기" />
         <activity android:name=".RecordActivity" android:exported="false" android:label="수사 기록 (부모님용)" />
         <activity android:name=".SettingsActivity" android:exported="false" android:label="설정"
             android:windowSoftInputMode="adjustResize" />

@@ -8,14 +8,13 @@ import android.view.Gravity;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import kr.word.detective.core.Data;
-import kr.word.detective.core.Mission;
-import kr.word.detective.core.Rank;
-import kr.word.detective.core.Srs;
-import kr.word.detective.core.Word;
+import kr.word.detective.core.Deck;
+import kr.word.detective.core.Quiz;
 
-/** 첫 화면: 탐정 사무소. 탐정의 등급·단서와, 오늘 할 일을 보여 준다. */
+/** 첫 화면: 탐정 사무소. 모은 단서와 메뉴(단어장 수사, 따로 공부하기, 괴도와 대결)를 보여 준다. */
 public class HomeActivity extends Activity {
     private boolean asked;
     private boolean introUp;     // 인트로 만화를 막 띄웠다 (그 뒤에 가려진 동안에는 이름을 묻지 않는다)
@@ -41,20 +40,13 @@ public class HomeActivity extends Activity {
         render();
         Data d = Store.get(this);
         if (introUp) { introUp = false; return; }
-        // 요구를 들어줬으면: 풀어 달라고 하는 장면 (그리고 또 속는다)
-        if (Mission.done(d)) {
-            introUp = true;
-            startActivity(new Intent(this, IntroActivity.class).putExtra("trick", true));
-            return;
-        }
-        if (d.hero.isEmpty() && !asked) { asked = true; askName(); }
+        if (!d.named && !asked) { asked = true; askName(); }
     }
 
     private void render() {
         final Data d = Store.get(this);
         long today = Store.today();
         LinearLayout page = Ui.page(this);
-        String hero = d.hero.isEmpty() ? "꼬마" : d.hero;
         setTitle("단어 탐정 사무소");
 
         // 지난번에 앱이 갑자기 멈췄다면 그 까닭을 보여 준다 (화면을 찍어 보내면 고칠 수 있다)
@@ -68,66 +60,50 @@ public class HomeActivity extends Activity {
             Ui.button(cc, "확인했어요 (지우기)", Ui.BTN_PLAIN, () -> { App.clearCrash(this); render(); });
         }
 
-        // 탐정 카드
+        final int clues = d.clues();
+        int ready = 0;
+        for (Deck k : d.decks) if (k.ready() > 0) ready++;
+
+        // 탐정 카드: 모은 단서
         LinearLayout card = Ui.card(page);
         LinearLayout row = Ui.line(this);
-        row.addView(Ui.image(this, R.drawable.face_naeun, 112));
+        row.addView(Ui.image(this, d.bossWon ? R.drawable.face_naeun_happy : R.drawable.face_naeun, 112));
         LinearLayout info = Ui.column(this);
-        info.addView(Ui.text(this, hero + " 탐정", 20, true, Ui.INK));
-        info.addView(Ui.text(this, Rank.name(d.points), 14, true, Ui.ACCENT));
-        info.addView(Ui.text(this, "단서 " + d.points + "개", 14, true, 0xFFB57F00));
+        info.addView(Ui.text(this, d.heroName(), 20, true, Ui.INK));
+        info.addView(Ui.text(this, d.bossWon ? "쪼꼬를 되찾았어요!" : "쪼꼬를 찾는 중", 14, true, d.bossWon ? Ui.GOOD : Ui.ACCENT));
+        info.addView(Ui.text(this, "괴도의 위치 단서 " + clues + " / " + Data.CLUES + "개", 15, true, 0xFFB57F00));
         LinearLayout.LayoutParams ip = Ui.fill();
         ip.leftMargin = Ui.dp(this, 10);
         row.addView(info, ip);
         card.addView(row);
-        Ui.bar(card, Rank.progress(d.points), Ui.GOLD);
-        int toNext = Rank.toNext(d.points);
-        card.addView(Ui.note(this, toNext > 0
-                ? "단서 " + toNext + "개를 더 모으면 '" + Rank.nextName(d.points) + "'"
-                : "최고 등급에 올랐어요!"));
-        card.addView(Ui.note(this, "연속 출석 " + d.liveStreak(today) + "일  ·  해결한 사건 " + d.solved + "건"));
+        Ui.bar(card, 100 * Math.min(clues, Data.CLUES) / Data.CLUES, Ui.GOLD);
+        card.addView(Ui.note(this, "단어장 한 판에서 " + Quiz.PASS + "% 이상 맞히면 괴도의 위치 단서 1개 (단어장마다 한 번)"));
+        card.addView(Ui.note(this, "연속 출석 " + d.liveStreak(today) + "일  ·  단어장 " + d.decks.size() + "개"));
 
-        // 괴도의 요구: 이것만 하면 쪼꼬를 풀어 준다는데…
-        LinearLayout op = Ui.card(page);
-        op.addView(Ui.heading(this, "쪼꼬를 구하려면  ·  괴도의 " + (d.stage + 1) + "번째 요구"));
-        LinearLayout or = Ui.line(this);
-        or.addView(Ui.image(this, R.drawable.face_dad, 66));
-        or.addView(Ui.image(this, R.drawable.fig_jjokko_front, 54));
-        or.addView(Ui.image(this, R.drawable.face_mom, 66));
-        TextView ot = Ui.text(this, Mission.task(d.stage), 16, true, Ui.DANGER);
-        ot.setLineSpacing(Ui.dp(this, 3), 1f);
-        LinearLayout.LayoutParams op2 = Ui.fill();
-        op2.leftMargin = Ui.dp(this, 10);
-        or.addView(ot, op2);
-        op.addView(or);
-        int have = Mission.have(d), need = Mission.need(d.stage);
-        Ui.bar(op, 100 * have / need, Ui.DANGER);
-        op.addView(Ui.note(this, (need > 1 ? have + " / " + need + "  ·  " : "") + "\"이것만 하면 풀어 준다\"는 말에 속은 횟수 " + d.stage + "번"));
-        op.addView(Ui.note(this, "도전장 한 판에서 " + Mission.MEET_PERCENT + "% 이상 맞히면 쪼꼬를 잠깐 만날 수 있어요.  (만난 횟수 " + d.meets + "번)"));
-
-        // 오늘의 상황
-        int total = 0, due = 0, unsolved = 0;
-        for (Word w : d.allWords()) {
-            if (w.ko.isEmpty()) continue;
-            total++;
-            if (Srs.due(w, today)) due++;
-            if (Srs.unsolved(w)) unsolved++;
+        // 지금 이야기가 어디까지 왔는지
+        if (d.bossWon) {
+            Ui.say(page, R.drawable.fig_jjokko_front, "쪼꼬", "멍멍! 찾아 줘서 고마워요. 이제 단어 공부도 같이 해요!", Ui.ACCENT);
+        } else if (d.bossOpen()) {
+            Ui.say(page, R.drawable.face_naeun, d.heroName(), "괴도의 위치 단서 " + Data.CLUES + "개를 모두 모았어. 단서를 참고로 괴도의 위치를 찾을 수 있어!", Ui.ACCENT);
+        } else if (ready == 0) {
+            Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "쪼꼬를 찾고 싶으냐? 먼저 단어장을 가져오너라. 우리가 문제를 내 주마!", Ui.DANGER);
+        } else {
+            Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", "우리 위치 단서 " + Data.CLUES + "개를 모으면 우리를 찾을 수 있을 거다. 앞으로 " + (Data.CLUES - clues) + "개 남았다, 하하하!", Ui.DANGER);
         }
-        String line = Mission.demand(d.stage);
-        if (d.stage > 0 && due > 0) line += "  (오늘 다시 풀 단서도 " + due + "개 있다!)";
-        Ui.say(page, R.drawable.face_dad_tease, "괴도아빠", line, Ui.DANGER);
 
-        final boolean any = total > 0;
-        Ui.button(page, "괴도의 도전장 받기 (단어 공부)", Ui.BTN_PRIMARY, () -> {
-            if (!any) { open(DecksActivity.class); return; }
-            startActivity(new Intent(this, StudyActivity.class));
+        Ui.button(page, "단어장 수사하기 (단어장 " + d.decks.size() + "개)", Ui.BTN_PRIMARY, () -> open(DecksActivity.class));
+        final int miss = d.missCount();
+        Ui.button(page, miss > 0 ? "틀린 문제 따로 공부하기 (" + miss + "문제)" : "틀린 문제 따로 공부하기 (지금은 없어요)", miss > 0 ? Ui.BTN_GOOD : Ui.BTN_PLAIN, () -> {
+            if (miss == 0) { Toast.makeText(this, "틀린 문제가 없어요. 문제를 풀다가 틀리면 여기에 모여요.", Toast.LENGTH_SHORT).show(); return; }
+            startActivity(new Intent(this, StudyActivity.class).putExtra("review", true));
         });
-        if (unsolved > 0) {
-            Ui.button(page, "미해결 사건 풀기 (틀린 단어 " + unsolved + "개)", Ui.BTN_DANGER,
-                    () -> startActivity(new Intent(this, StudyActivity.class).putExtra("unsolved", true)));
+        if (d.bossOpen()) {
+            Ui.button(page, d.bossWon ? "괴도와 다시 대결하기" : "괴도를 만나러 가기 (마지막 대결)", Ui.BTN_DANGER,
+                    () -> startActivity(new Intent(this, IntroActivity.class).putExtra("mode", "found")));
+        } else {
+            Ui.button(page, "🔒 괴도와 대결 (위치 단서 " + Data.CLUES + "개를 모으면 열려요)", Ui.BTN_PLAIN,
+                    () -> Toast.makeText(this, "아직 괴도의 위치 단서가 " + (Data.CLUES - clues) + "개 모자라요.", Toast.LENGTH_SHORT).show());
         }
-        if (total >= 4) Ui.button(page, "짝 맞추기 게임", Ui.BTN_GOOD, () -> open(MatchActivity.class));
-        Ui.button(page, "사건 파일 (단어장 " + d.decks.size() + "개)", Ui.BTN_PLAIN, () -> open(DecksActivity.class));
         Ui.button(page, "수사 기록 (부모님용)", Ui.BTN_PLAIN, () -> open(RecordActivity.class));
         Ui.button(page, Updater.hasUpdate(this) ? "설정  ·  새 버전이 있어요" : "설정", Ui.BTN_PLAIN, () -> open(SettingsActivity.class));
 
@@ -138,21 +114,35 @@ public class HomeActivity extends Activity {
 
     private void open(Class<?> c) { startActivity(new Intent(this, c)); }
 
-    /** 처음 켰을 때 탐정 이름을 묻는다 */
+    /** 이름에서 뒤에 붙은 '탐정'을 떼어 낸다 ("나은 탐정" → "나은") */
+    static String cleanName(String s) {
+        String n = s.trim();
+        if (n.endsWith("탐정")) n = n.substring(0, n.length() - 2).trim();
+        return n;
+    }
+
+    /** 처음 켰을 때 탐정 이름을 정한다. 기본값(나은)이 들어 있어 그대로 두어도 된다. */
     private void askName() {
-        final EditText e = Ui.input(this, "예: 지우", false);
+        final Data d = Store.get(this);
+        final EditText e = Ui.input(this, Data.DEFAULT_HERO, false);
+        e.setText(d.hero.isEmpty() ? Data.DEFAULT_HERO : d.hero);
+        e.setSelection(e.getText().length());
         LinearLayout box = Ui.column(this);
         int p = Ui.dp(this, 20);
         box.setPadding(p, Ui.dp(this, 8), p, 0);
-        box.addView(Ui.note(this, "괴도아빠를 쫓는 탐정의 이름을 지어 주세요. 나중에 설정에서 바꿀 수 있어요."));
-        box.addView(e);
+        box.addView(Ui.note(this, "쪼꼬를 찾을 탐정의 이름이에요. 그대로 두면 '" + Data.DEFAULT_HERO + " 탐정'이 됩니다. 나중에 설정에서 바꿀 수 있어요."));
+        LinearLayout r = Ui.line(this);
+        r.addView(e, Ui.fill());
+        r.addView(Ui.text(this, "탐정", 17, true, Ui.INK), Ui.after(this, 8));
+        box.addView(r);
         new AlertDialog.Builder(this)
-                .setTitle("탐정 이름 짓기")
+                .setTitle("탐정 이름")
                 .setView(box)
                 .setCancelable(false)
                 .setPositiveButton("정했어요", (dlg, w) -> {
-                    String name = e.getText().toString().trim();
-                    Store.get(this).hero = name.isEmpty() ? "꼬마" : name;
+                    String name = cleanName(e.getText().toString());
+                    d.hero = name.equals(Data.DEFAULT_HERO) ? "" : name;
+                    d.named = true;
                     Store.save(this);
                     render();
                 })
