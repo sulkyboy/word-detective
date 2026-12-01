@@ -81,6 +81,7 @@ public final class Lines {
             Collections.sort(hits, new Comparator<Hit>() {
                 public int compare(Hit x, Hit y) { return x.row - y.row; }
             });
+            refineHeads(hits, rows);
             attachRelated(hits, rows);
             List<Word> w = new ArrayList<Word>();
             for (Hit h : hits) w.add(h.word);
@@ -164,7 +165,8 @@ public final class Lines {
         final Word word;
         final int row;
         final Box head;      // 문제 단어가 적힌 덩어리
-        Hit(Word word, int row, Box head) { this.word = word; this.row = row; this.head = head; }
+        final String raw;    // 번호 뒤에 읽힌 글자 그대로 (잘못 읽힌 단어를 예문과 견줘 바로잡을 때 쓴다)
+        Hit(Word word, int row, Box head, String raw) { this.word = word; this.row = row; this.head = head; this.raw = raw; }
     }
 
     private static final Pattern NUMBER_HEAD = Pattern.compile("^[^0-9]{0,8}?\\d{3,4}[\\)\\].:]?\\s*(.*)$");
@@ -196,8 +198,11 @@ public final class Lines {
             }
             if (isPronunciation(after)) continue;
             int[] hw = headWord(after);
-            if (hw == null || hw[0] != 0) continue;
-            String en = english(after.substring(0, hw[1]));
+            // 단어의 첫 글자가 숫자로 읽힌 경우("9ap" ← gap)는 받아 두었다가 예문과 견줘 바로잡는다 (refineHeads)
+            boolean digitHead = hw != null && hw[0] > 0 && hw[0] <= 2 && after.substring(0, hw[0]).matches("[0-9]+");
+            if (hw == null || (hw[0] != 0 && !digitHead)) continue;
+            String en = english(after.substring(digitHead ? hw[0] : 0, hw[1]));
+            if (digitHead && en.isEmpty()) en = after.substring(hw[0], hw[1]).trim();
             if (en.isEmpty() || en.split(" ").length > 3) continue;
             if (firstHangul(after.substring(hw[1])) >= 0) continue;   // 단어에 한글이 바로 붙은 줄은 뜻 칸이 아니다 (쪽 번호 + 책 이름)
             StringBuilder rest = new StringBuilder();
@@ -219,7 +224,7 @@ public final class Lines {
                 }
                 ko = best != null ? meaningOnly(best.text) : wrong ? "" : ko;
             }
-            if (!ko.isEmpty()) out.add(new Hit(new Word(en, ko), r, head));
+            if (!ko.isEmpty()) out.add(new Hit(new Word(en, ko), r, head, after));
         }
         return out;
     }
@@ -254,6 +259,97 @@ public final class Lines {
             out.add(w);
         }
         return out;
+    }
+
+    private static final String STOP = "|the|and|for|are|was|were|will|with|that|this|have|has|had|his|her|she|him|they|them|you|not|but|all|can|its|from|who|what|when|there|their|our|out|one|any|very|into|only|more|most|some|than|then|been|being|would|should|could|about|after|before|between|where|which|while|your|is|a|an|in|of|to|on|at|it|he|be|as|by|or|we|do|so|if|no|up|my|me|i|";
+
+    /**
+     * 문제 단어를 그 단어의 예문·파생어 줄과 견줘 바로잡는다. 교재에서는 예문에 그 단어가 그대로 나오기 때문이다.
+     *  - 소문자를 대문자로 읽은 것: "Vote", "Crime" → 예문에 소문자로 나오면 소문자로
+     *  - 글자를 잘못 읽은 것: "9a?"(gap) → 예문·파생어 줄에서 가장 비슷한 낱말로
+     */
+    private static void refineHeads(List<Hit> hits, List<List<Box>> rows) {
+        for (int i = 0; i < hits.size(); i++) {
+            Hit h = hits.get(i);
+            if (h.head == null || h.word.en.contains(" ")) continue;
+            int end = i + 1 < hits.size() ? hits.get(i + 1).row : Math.min(rows.size(), h.row + 7);
+            List<String> words = new ArrayList<String>();      // 이 단어 칸(오른쪽)에 나온 영어 낱말들, 읽힌 대소문자 그대로
+            for (int r = h.row; r < end; r++) {
+                for (Box b : rows.get(r)) {
+                    if (b == h.head || b.left < h.head.right) continue;
+                    Matcher m = Pattern.compile("[A-Za-z]{2,}").matcher(b.text);
+                    while (m.find()) words.add(m.group());
+                }
+            }
+            if (words.isEmpty()) continue;
+            String en = h.word.en, low = en.toLowerCase(java.util.Locale.US);
+            // 잘못 읽힌 낱말인지: 한두 글자뿐이거나, 읽힌 글자에 숫자·다른 글자가 섞여 있다
+            String token = h.raw == null ? "" : h.raw.trim().split("\\s+")[0];
+            boolean odd = en.length() <= 2 || (token.matches(".*[A-Za-z].*") && token.matches(".*[^A-Za-z'\\-].*"));
+            if (odd) {
+                String pat = pattern(token);
+                String best = null;
+                double bestScore = 0;
+                for (String w : words) {
+                    String lw = w.toLowerCase(java.util.Locale.US);
+                    if (lw.length() < 3 || STOP.contains("|" + lw + "|")) continue;
+                    double d = pat.isEmpty() ? 9 : distance(pat, lw);
+                    if (d > (lw.length() <= 4 ? 1 : 2)) continue;
+                    int count = 0;
+                    for (String o : words) if (o.equalsIgnoreCase(lw)) count++;
+                    double score = 10 - d * 3 + count;      // 더 비슷하고, 더 여러 번 나온 낱말
+                    if (best == null || score > bestScore) { best = lw; bestScore = score; }
+                }
+                if (best == null && en.length() <= 2) {
+                    // 견줄 글자가 거의 없으면: 예문과 파생어 줄에 두 번 넘게 나오는 낱말
+                    int top = 1;
+                    for (String w : words) {
+                        String lw = w.toLowerCase(java.util.Locale.US);
+                        if (lw.length() < 3 || STOP.contains("|" + lw + "|")) continue;
+                        int count = 0;
+                        for (String o : words) if (o.equalsIgnoreCase(lw)) count++;
+                        if (count > top) { top = count; best = lw; }
+                    }
+                }
+                if (best != null) { h.word.en = best; continue; }
+            }
+            // 대문자로 읽힌 첫 글자: 예문에 소문자로 나오면 소문자가 맞다
+            if (Character.isUpperCase(en.charAt(0)) && en.substring(1).equals(en.substring(1).toLowerCase(java.util.Locale.US))) {
+                boolean lower = false, upper = false;
+                for (int k = 0; k < words.size(); k++) {
+                    String w = words.get(k);
+                    if (!w.toLowerCase(java.util.Locale.US).startsWith(low)) continue;
+                    if (Character.isLowerCase(w.charAt(0))) lower = true; else upper = true;
+                }
+                if (lower || !upper) h.word.en = lower ? low : en;
+            }
+        }
+    }
+
+    /** 잘못 읽힌 글자를 견주기 좋게: 글자처럼 생긴 숫자는 글자로(9→g, 0→o, 1→l, 5→s …), 그 밖의 글자는 '?'(아무 글자) */
+    private static String pattern(String token) {
+        StringBuilder b = new StringBuilder();
+        String digits = "olzeasbtbg";      // 0 1 2 3 4 5 6 7 8 9
+        for (char c : token.toLowerCase(java.util.Locale.US).toCharArray()) {
+            if (c >= 'a' && c <= 'z') b.append(c);
+            else if (c >= '0' && c <= '9') b.append(digits.charAt(c - '0'));
+            else if (c != '\'' && c != '-' && c != '.' && c != ',') b.append('?');
+        }
+        return b.toString();
+    }
+
+    /** 두 낱말이 얼마나 다른지 (고쳐야 하는 글자 수). '?' 는 어떤 글자와도 같다고 본다 */
+    private static double distance(String a, String b) {
+        double[][] d = new double[a.length() + 1][b.length() + 1];
+        for (int i = 0; i <= a.length(); i++) d[i][0] = i;
+        for (int j = 0; j <= b.length(); j++) d[0][j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            for (int j = 1; j <= b.length(); j++) {
+                double same = a.charAt(i - 1) == b.charAt(j - 1) || a.charAt(i - 1) == '?' ? 0 : 1;
+                d[i][j] = Math.min(d[i - 1][j - 1] + same, Math.min(d[i - 1][j], d[i][j - 1]) + 1);
+            }
+        }
+        return d[a.length()][b.length()];
     }
 
     /** 찾은 단어마다, 그 아래(다음 단어 전까지)에 실린 파생어들을 붙여 둔다 — 답을 확인할 때 "'만족'은 satisfaction" 처럼 알려 주려고 */
@@ -319,7 +415,7 @@ public final class Lines {
                 StringBuilder rest = new StringBuilder();
                 for (int k = i + 1; k < row.size(); k++) if (row.get(k).left > limit) rest.append("  ").append(row.get(k).text);
                 String ko = meaningOnly(rest.toString());
-                if (!ko.isEmpty()) { out.add(new Hit(new Word(en, ko), r, b)); above = b; }
+                if (!ko.isEmpty()) { out.add(new Hit(new Word(en, ko), r, b, text)); above = b; }
                 break;
             }
         }
@@ -350,7 +446,14 @@ public final class Lines {
         String t = s.substring(h);
         Matcher m = Pattern.compile("[A-Za-z]{2,}|[⊟⊕⊖⊜☰≡=↔←→▶◀■□●◎]|\\s{2,}[^\\uAC00-\\uD7A3(\\s]").matcher(t);
         if (m.find()) t = t.substring(0, m.start());
-        return korean(t);
+        return twin(korean(t));
+    }
+
+    /** "투표 투표하다" → "투표, 투표하다": 품사 표시(ⓝ ⓥ)가 안 읽혀 두 뜻이 붙은 것. 둘째 낱말이 첫째 낱말로 시작할 때만 나눈다 */
+    public static String twin(String ko) {
+        String[] p = ko.split(" ");
+        if (p.length == 2 && p[0].length() >= 2 && p[1].length() > p[0].length() && p[1].startsWith(p[0])) return p[0] + ", " + p[1];
+        return ko;
     }
 
     private static List<Word> uniq(List<Word> in) {
@@ -364,9 +467,22 @@ public final class Lines {
     }
 
     public static List<Word> fromText(String text) {
+        lastBoxes = new ArrayList<Box>();      // 사진에서 읽은 것이 아니다
+        lastMode = "";
         List<String> lines = new ArrayList<String>();
         for (String l : text.split("\\r?\\n")) lines.add(l);
         return fromLines(lines);
+    }
+
+    /** 마지막 사진에서 읽은 덩어리들을 글로 적는다 (인식이 틀렸을 때 복사해서 보내면 같은 상황을 다시 만들어 볼 수 있다) */
+    public static String dump() {
+        StringBuilder sb = new StringBuilder("mode ").append(lastMode).append('\n');
+        for (Box x : lastBoxes) {
+            sb.append("box: ").append(x.left).append(',').append(x.top).append(',').append(x.right).append(',').append(x.bottom)
+                    .append(',').append(Math.round(x.slope * 10000)).append(',').append(x.cx).append(',').append(x.cy).append(',').append(x.h)
+                    .append(" | ").append(x.text.replace('\n', ' ')).append('\n');
+        }
+        return sb.toString();
     }
 
     /** 마지막으로 사진에서 모은 줄들 (시험 화면에서 확인용) */

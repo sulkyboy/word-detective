@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
@@ -14,6 +15,7 @@ import java.util.Locale;
 
 import kr.word.detective.core.Data;
 import kr.word.detective.core.Deck;
+import kr.word.detective.core.Lines;
 import kr.word.detective.core.Word;
 
 /**
@@ -67,6 +69,19 @@ public class EditActivity extends SubActivity {
         });
 
         Ui.button(page, "저장", Ui.BTN_PRIMARY, this::save);
+
+        // 사진에서 읽은 결과가 교재와 다를 때: 읽은 원문을 복사해 보내면 같은 상황을 다시 만들어 고칠 수 있다
+        if (deck == null && !Lines.lastBoxes.isEmpty()) {
+            TextView raw = Ui.note(this, "인식이 교재와 다르면: 사진에서 읽은 원문 복사하기");
+            raw.setGravity(android.view.Gravity.CENTER);
+            raw.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 14));
+            Ui.click(raw, () -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("단어 탐정 인식 원문", Lines.dump()));
+                Toast.makeText(this, "복사했어요. 대화창에 붙여 넣어 보내 주세요.", Toast.LENGTH_LONG).show();
+            });
+            page.addView(raw);
+        }
     }
 
     private EditText[] addRow(Word from, String en, String ko) {

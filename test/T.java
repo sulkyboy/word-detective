@@ -95,8 +95,8 @@ public class T {
         eq("ocr textbook", "garden=정원, 뜰|bridge=다리|borrow=빌리다|quiet=조용한|neighbor=이웃, 이웃 사람|weekend=주말|", show(Lines.fromBoxes(load("boxes_textbook.txt"))));
         // 실제 인식기가 준 기울기·꼭짓점이 든 자료 (시험 그림 ocr_test3, ocr_test4 를 가상 휴대폰에서 읽은 것)
         eq("ocr photo-like (with line geometry)", "measure=측정하다, 재다|deliver=배달하다|harbor=항구|protect=보호하다, 지키다|empty=비어 있는|repair=수리하다, 고치다|season=계절|", show(Lines.fromBoxes(load("boxes_photo_like_geo.txt"))));
-        eq("ocr tilted 5.5 degrees", "feeling=느낌, 기분|kindness=친절, 다정함|pleased=기쁜, 만족한|Worried=걱정하는|excited=신이 난, 들뜬|cheer up=기운을 내다, 격려하다|give up=포기하다|", show(Lines.fromBoxes(load("boxes_tilted.txt"))));
-        eq("tilted related", "feeling:feel=느끼다|kindness:|pleased:pleasure=기쁨|Worried:|excited:excitement=흥분|cheer up:|give up:|", rels(Lines.fromBoxes(load("boxes_tilted.txt"))));
+        eq("ocr tilted 5.5 degrees", "feeling=느낌, 기분|kindness=친절, 다정함|pleased=기쁜, 만족한|worried=걱정하는|excited=신이 난, 들뜬|cheer up=기운을 내다, 격려하다|give up=포기하다|", show(Lines.fromBoxes(load("boxes_tilted.txt"))));
+        eq("tilted related", "feeling:feel=느끼다|kindness:|pleased:pleasure=기쁨|worried:|excited:excitement=흥분|cheer up:|give up:|", rels(Lines.fromBoxes(load("boxes_tilted.txt"))));
         eq("photo-like geo related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:be empty of=이 없다|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like_geo.txt"))));
         eq("name-first translation is not a related word", 0, Lines.related("Tom은 학교에 갔다").size());
         // 기울여 찍은 사진: 줄의 기울기를 알면 반듯한 사진과 같은 결과가 나와야 한다
@@ -126,6 +126,24 @@ public class T {
         eq("related words", "satisfaction=만족|satisfactory=만족스러운", dw.get(0).rel); eq("related words 2", "excitement=흥분", dw.get(1).rel);
         eq("textbook related", "garden:|bridge:cross a bridge=다리를 건너다|borrow:|quiet:|neighbor:next-door neighbor=옆집 사람|weekend:|", rels(Lines.fromBoxes(load("boxes_textbook.txt"))));
         eq("photo-like related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:be empty of=이 없다|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like.txt"))));
+        // 단어를 예문과 견줘 바로잡기: 대문자로 읽힌 첫 글자, 숫자로 읽힌 글자, 붙어 버린 두 뜻
+        List<Lines.Box> fx = new ArrayList<Lines.Box>();
+        fx.add(new Lines.Box("ㅁ 4111 Vote", 80, 60, 300, 110)); fx.add(new Lines.Box("투표 투표하다", 520, 62, 800, 104));
+        fx.add(new Lines.Box("The vote results will be shown on the board.", 520, 112, 1300, 152)); fx.add(new Lines.Box("그 투표 결과는 게시판에 나올 것이다.", 520, 160, 1100, 196));
+        fx.add(new Lines.Box("O voter n 투표자", 520, 204, 800, 244));
+        fx.add(new Lines.Box("4113 9aㅁ", 80, 360, 300, 410)); fx.add(new Lines.Box("@ 틈, 차이", 520, 362, 760, 404));
+        fx.add(new Lines.Box("Mind the gap between the train and the platform.", 520, 412, 1320, 452)); fx.add(new Lines.Box("열차와 승강장 사이의 틈을 조심하세요.", 520, 460, 1100, 496));
+        fx.add(new Lines.Box("+ age gap 나이 차이", 520, 504, 860, 544));
+        fx.add(new Lines.Box("4115 Crime", 80, 660, 320, 710)); fx.add(new Lines.Box("@ 범죄 = sin", 520, 662, 800, 704));
+        fx.add(new Lines.Box("Stealing is a serious crime in every country.", 520, 712, 1300, 752)); fx.add(new Lines.Box("도둑질은 어느 나라에서나 중대한 범죄이다.", 520, 760, 1150, 796));
+        fx.add(new Lines.Box("4116 Korea", 80, 960, 320, 1010)); fx.add(new Lines.Box("@ 한국", 520, 962, 700, 1004));
+        fx.add(new Lines.Box("My uncle lives in Korea with his family.", 520, 1012, 1250, 1052)); fx.add(new Lines.Box("내 삼촌은 가족과 함께 한국에 산다.", 520, 1060, 1100, 1096));
+        fx.add(new Lines.Box("4117 a", 80, 1260, 260, 1310)); fx.add(new Lines.Box("@ 지도", 520, 1262, 700, 1304));
+        fx.add(new Lines.Box("We looked at the map to find the station.", 520, 1312, 1250, 1352)); fx.add(new Lines.Box("우리는 역을 찾으려고 지도를 보았다.", 520, 1360, 1100, 1396));
+        fx.add(new Lines.Box("O world map 세계 지도", 520, 1404, 860, 1444));
+        eq("heads fixed from the example sentences", "vote=투표, 투표하다|gap=틈, 차이|crime=범죄|Korea=한국|map=지도|", show(Lines.fromBoxes(fx)));
+        eq("twin meanings", "투표, 투표하다", Lines.twin("투표 투표하다")); eq("not twin", "이웃 사람", Lines.twin("이웃 사람"));
+
         // 정확한 답과, 함께 실린 낱말
         Word sat = dw.get(0);
         eq("loose answer ok", true, Judge.meaning(sat.ko, Arrays.asList("만족"))); eq("but not exact", false, Judge.exact(sat.ko, "만족")); eq("exact", true, Judge.exact(sat.ko, "만족한"));

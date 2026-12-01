@@ -318,6 +318,11 @@ adb push tools/ocr_test4.jpg /sdcard/Android/data/$PKG/files/test4.jpg
 adb shell am force-stop $PKG
 start OcrTestActivity --es file test4.jpg --es out out4.txt;   shot 53_ocr_tilted 20
 adb exec-out cat /sdcard/Android/data/$PKG/files/out4.txt > "$OUT/53_ocr_tilted_full.txt"
+# 굵은 단어 글씨, 품사 표시가 둘인 뜻, 설명 상자(Voca tip)가 끼어 있는 쪽 — 실제로 잘못 읽힌 모양을 흉내 낸 그림
+adb push tools/ocr_test5.jpg /sdcard/Android/data/$PKG/files/test5.jpg
+adb shell am force-stop $PKG
+start OcrTestActivity --es file test5.jpg --es out out5.txt;   shot 54_ocr_page_like 20
+adb exec-out cat /sdcard/Android/data/$PKG/files/out5.txt > "$OUT/54_ocr_page_like_full.txt"
 
 # ---- 9) 새 단어장을 저장하면 바로 그 단어장 화면으로
 seed "$OUT/seed.json"
