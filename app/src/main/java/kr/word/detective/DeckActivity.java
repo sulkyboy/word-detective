@@ -46,6 +46,8 @@ public class DeckActivity extends SubActivity {
             Ui.button(top, "괴도의 문제 풀기 (" + ready * 3 + "문제)", Ui.BTN_PRIMARY,
                     () -> startActivity(new Intent(this, StudyActivity.class).putExtra("deck", deck.id)));
         }
+        Ui.button(top, "사진으로 단어 더하기 (다음 쪽 찍기)", Ui.BTN_PLAIN,
+                () -> startActivity(new Intent(this, EditActivity.class).putExtra("deck", deck.id).putExtra("addPhoto", true)));
         Ui.button(top, "단어 고치기·더하기", Ui.BTN_PLAIN,
                 () -> startActivity(new Intent(this, EditActivity.class).putExtra("deck", deck.id)));
 
