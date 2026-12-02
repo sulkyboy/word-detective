@@ -99,6 +99,9 @@ public class T {
         eq("tilted related", "feeling:feel=느끼다|kindness:|pleased:pleasure=기쁨|worried:|excited:excitement=흥분|cheer up:|give up:|", rels(Lines.fromBoxes(load("boxes_tilted.txt"))));
         eq("photo-like geo related", "measure:measurement=측정|deliver:delivery=배달|harbor:|protect:protection=보호, 방어|empty:be empty of=이 없다|repair:repairman=수리공|season:|", rels(Lines.fromBoxes(load("boxes_photo_like_geo.txt"))));
         eq("name-first translation is not a related word", 0, Lines.related("Tom은 학교에 갔다").size());
+        // 굵은 단어 글씨·품사 표시 둘·설명 상자가 있는 쪽 (ocr_test5): "Vote", "Victim" 으로 읽힌 것과 붙어 버린 "투표 투표하다" 를 바로잡는다
+        eq("ocr page-like", "vote=투표, 투표하다|party=정당|gap=틈, 차이|justice=정의|crime=범죄|murder=살인|victim=희생자|", show(Lines.fromBoxes(load("boxes_page_like.txt"))));
+        System.out.println("  (page-like 의 파생어) " + rels(Lines.fromBoxes(load("boxes_page_like.txt"))));
         // 기울여 찍은 사진: 줄의 기울기를 알면 반듯한 사진과 같은 결과가 나와야 한다
         String straightA = show(Lines.fromBoxes(load("boxes_photo_like.txt"))), straightB = show(Lines.fromBoxes(load("boxes_textbook.txt")));
         for (double deg : new double[] {-7, -4, -2, 2, 4, 7}) {

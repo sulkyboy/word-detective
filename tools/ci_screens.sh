@@ -217,6 +217,9 @@ swipe_up;                shot 12b_decks_bottom 1.5
 start DeckActivity --el deck 1;   shot 13_deck
 swipe_up;                shot 14_deck_bottom 1.5
 start EditActivity --el deck 1;   shot 15_edit
+scroll_to "＋ 사진으로 더하기 (다음 쪽 찍기)";   shot 15b_edit_bottom 1.5
+tap "＋ 사진으로 더하기 (다음 쪽 찍기)";         shot 15c_edit_photo_choice 1.5
+adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_BACK
 start RecordActivity;    shot 16_record
 swipe_up;                shot 17_record_bottom 1.5
