@@ -1,0 +1,34 @@
+[216,168][633,256] TextView 단어 확인·고치기
+[84,296][429,366] EditText apple
+[447,296][861,366] EditText 사과
+[879,296][996,354] TextView ✕
+[84,384][429,525] EditText beautiful
+[447,384][861,525] EditText 아름다운
+[879,396][996,513] TextView ✕
+[84,543][429,684] EditText library
+[447,543][861,684] EditText 도서관
+[879,555][996,672] TextView ✕
+[84,702][429,843] EditText run
+[447,702][861,843] EditText 달리다, 뛰다
+[879,714][996,831] TextView ✕
+[84,861][429,1002] EditText vegetable
+[447,861][861,1002] EditText 채소
+[879,873][996,990] TextView ✕
+[84,1020][429,1161] EditText remember
+[447,1020][861,1161] EditText 기억하다
+[879,1032][996,1149] TextView ✕
+[84,1179][429,1320] EditText get up
+[447,1179][861,1320] EditText 일어나다
+[879,1191][996,1308] TextView ✕
+[84,1338][429,1479] EditText weather
+[447,1338][861,1479] EditText 날씨
+[879,1350][996,1467] TextView ✕
+[84,1497][429,1638] EditText different
+[447,1497][861,1638] EditText 다른
+[879,1509][996,1626] TextView ✕
+[84,1656][429,1797] EditText important
+[447,1656][861,1797] EditText 중요한
+[879,1668][996,1785] TextView ✕
+[84,1827][996,1987] TextView 뜻이 빈 줄 모두 지우기
+[84,2017][996,2177] TextView ＋ 단어 한 줄 더하기
+[84,2207][996,2256] TextView ＋ 사진으로 더하기 (다음 쪽 찍기)

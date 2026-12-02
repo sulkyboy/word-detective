@@ -1,0 +1,72 @@
+words 6 mode 번호+단어+뜻
+garden = 정원, 뜰
+bridge = 다리
+borrow = 빌리다
+quiet = 조용한
+neighbor = 이웃, 이웃 사람
+weekend = 주말
+raw: Day
+raw: Town
+raw: 41
+raw: Basic
+raw: 2101 garden  정원, 뜰
+raw: [gá:rdn]  My uncle grows tomatoes in his small garden.
+raw: 삼촌은 작은 정원에서 토마토를 기르신다.
+raw: 2102  bridge  다리
+raw: [brídg]  We walked across the old stone bridge together.
+raw: 우리는 오래된 돌다리를 함께 걸어서 건났다.
+raw: cross a bridge 다리를 건너다.
+raw: 2103 borrow  O 빌리다
+raw: [bárou]  Can I borrow your blue pencil for a minute?
+raw: 네 파란 연필을 잠깐 빌려도 될까?
+raw: 2104  quiet  조용한 silent
+raw: [kwáiet]  The library was so quiet that I fell asleep.
+raw: 도서관이 너무 조용해서 나는 잠이 들었다.
+raw: 2105  neighbor  이웃, 이웃 사람
+raw: [néibər]  Our new neighbor brought us a warm apple pie.
+raw: 새 이웃이 우리에게 파뜻한 사과 파이를 가져다주었다.
+raw: next-door neighbor 옆집 사람
+raw: 2106 weekend  주말
+raw: [wí:kènd]  What  are you going to do this weekend?
+raw: 너는 이번 주말에 무엇을 할 거니?
+box: 74,412,193,453,0,133,432,41 | Basic
+box: 55,782,114,805,0,84,793,23 | 2102
+box: 188,113,273,161,361,230,137,45 | Day
+box: 61,527,355,585,0,208,556,58 | 2101 garden
+box: 166,198,316,297,135,241,247,97 | 41
+box: 40,1316,99,1339,0,69,1327,23 | 2104
+box: 33,1552,94,1575,0,63,1563,23 | 2105
+box: 152,590,281,624,0,216,607,34 | [gá:rdn]
+box: 143,759,335,834,317,239,796,69 | bridge
+box: 43,1055,350,1113,230,196,1084,51 | 2103 borrow
+box: 144,825,252,860,0,198,842,35 | [brídg]
+box: 136,1123,253,1155,86,194,1139,31 | [bárou]
+box: 127,1292,282,1358,-260,204,1325,62 | quiet
+box: 130,1356,258,1393,0,194,1374,37 | [kwáiet]
+box: 123,1530,395,1604,74,259,1567,72 | neighbor
+box: 122,1591,247,1630,407,184,1610,34 | [néibər]
+box: 24,1830,381,1886,28,202,1858,55 | 2106 weekend
+box: 113,1888,265,1925,333,189,1906,32 | [wí:kènd]
+box: 403,142,688,239,391,545,190,86 | Town
+box: 528,518,743,569,235,635,543,46 | 정원, 뜰
+box: 543,591,1417,652,218,980,621,42 | My uncle grows tomatoes in his small garden.
+box: 523,647,1174,704,231,848,675,42 | 삼촌은 작은 정원에서 토마토를 기르신다.
+box: 593,761,665,802,0,629,781,41 | 다리
+box: 535,822,1462,895,324,998,858,43 | We walked across the old stone bridge together.
+box: 513,880,1211,942,259,862,911,44 | 우리는 오래된 돌다리를 함께 걸어서 건났다.
+box: 598,950,1057,1001,240,827,975,40 | cross a bridge 다리를 건너다.
+box: 515,1055,701,1103,0,608,1079,48 | O 빌리다
+box: 525,1119,1361,1185,264,943,1152,44 | Can I borrow your blue pencil for a minute?
+box: 511,1179,1035,1234,268,773,1206,41 | 네 파란 연필을 잠깐 빌려도 될까?
+box: 520,1292,890,1341,190,705,1316,42 | 조용한 silent
+box: 520,1360,1302,1423,256,911,1391,43 | The library was so quiet that I fell asleep.
+box: 517,1421,1152,1476,269,834,1448,38 | 도서관이 너무 조용해서 나는 잠이 들었다.
+box: 521,1525,856,1585,330,688,1555,49 | 이웃, 이웃 사람
+box: 512,1589,1438,1664,314,975,1626,46 | Our new neighbor brought us a warm apple pie.
+box: 512,1658,1337,1717,267,924,1687,37 | 새 이웃이 우리에게 파뜻한 사과 파이를 가져다주었다.
+box: 503,1716,1062,1772,287,782,1744,40 | next-door neighbor 옆집 사람
+box: 597,1827,652,1874,0,624,1850,47 | 주말
+box: 505,1893,606,1933,505,555,1913,35 | What
+box: 617,1901,1276,1954,137,946,1927,44 | are you going to do this weekend?
+box: 505,1955,1014,2005,256,759,1980,37 | 너는 이번 주말에 무엇을 할 거니?
+flat: garden = 정원, 뜰 | bridge = 다리 | borrow = 빌리다 | quiet = 조용한 | neighbor = 이웃, 이웃 사람 | weekend = 주말 | 

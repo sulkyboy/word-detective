@@ -1,0 +1,84 @@
+words 7 mode 번호+단어+뜻
+vote = 투표, 투표하다
+party = 정당
+gap = 틈, 차이
+justice = 정의
+crime = 범죄
+murder = 살인
+victim = 희생자
+raw: B4111 Vote  0투표 투표하다.
+raw: [vout]  The vote results will be shown on the big board.
+raw: 그 투표 결과는 큰 게시판에 나올 것이다.
+raw: voter 0 투표자
+raw: 음4112 party  @정당
+raw: Tpá:rti]  Every party member came to the long meeting.
+raw: 모든 정당의 당원들이 그 긴 회의에 왔다.
+raw: Voca tip  party
+raw: party는 생일잔치 같은 모임 말고도 정치 모임이라는 뜻이 있습니다.
+raw: 집권하는 쪽은 the ruling party, 맞서는 쪽은 the opposition
+raw: party라고 부릅니다.
+raw: 뮤4113 gap  @틈, 차이
+raw: Igæp]  Mind the gap between the train and the platform.
+raw: 열차와 승강장 사이의 틈을 조심하세요.
+raw: 0age gap 나이 차이
+raw: 담4114 justice  0정의
+raw: tdzÁstis]  People in the town asked the king for justice.
+raw: 마을 사람들은 왕에게 정의를 요구했다.
+raw: B4115 crime  @범죄 Bsin
+raw: [kraim]  Stealing is a serious crime in every country.
+raw: 도둑질은 어느 나라에서나 중대한 범죄이다.
+raw: commit a crime 범죄를 저지르다 Criminal O 범죄
+raw: 음4116 murder  @살인 killing
+raw: [mó:rdər]  The old book tells a story about a murder.
+raw: 그 오래된 책은 한 살인에 관한 이야기를 들려준다.
+raw: @murderer 0 살인자
+raw: 음4117 Victim  @희생자
+raw: [víktim]  The dog was the only victim of the storm.
+raw: 그 개는 폭풍의 유일한 희생자였다.
+raw: 232 My Word Book 중등 실력
+box: 87,28,309,74,136,198,51,43 | B4111 Vote
+box: 201,79,282,106,-123,241,92,26 | [vout]
+box: 72,286,346,351,593,209,318,49 | 음4112 party
+box: 207,339,306,374,-510,256,356,30 | Tpá:rti]
+box: 138,517,285,553,0,211,535,36 | Voca tip
+box: 146,668,414,718,-602,280,693,34 | party라고 부릅니다.
+box: 92,780,316,833,360,204,806,45 | 뮤4113 gap
+box: 364,519,450,551,0,407,535,32 | party
+box: 221,834,306,863,-235,263,848,27 | Igæp]
+box: 123,1038,404,1102,-430,263,1070,52 | 담4114 justice
+box: 224,1093,354,1127,0,289,1110,34 | tdzÁstis]
+box: 130,1251,387,1308,-352,258,1279,48 | B4115 crime
+box: 242,1302,345,1337,0,293,1319,35 | [kraim]
+box: 145,568,1013,629,-300,579,598,35 | party는 생일잔치 같은 모임 말고도 정치 모임이라는 뜻이 있습니다.
+box: 146,617,949,671,-249,547,644,34 | 집권하는 쪽은 the ruling party, 맞서는 쪽은 the opposition
+box: 139,1512,448,1571,-489,293,1541,44 | 음4116 murder
+box: 251,1564,384,1597,-455,317,1580,27 | [mó:rdər]
+box: 148,1772,419,1832,-520,283,1802,46 | 음4117 Victim
+box: 515,16,874,60,0,694,38,44 | 0투표 투표하다.
+box: 260,1826,366,1859,-377,313,1842,29 | [víktim]
+box: 537,69,1342,112,-124,939,90,33 | The vote results will be shown on the big board.
+box: 526,120,1033,163,-158,779,141,35 | 그 투표 결과는 큰 게시판에 나올 것이다.
+box: 583,170,826,213,-372,704,191,34 | voter 0 투표자
+box: 543,284,654,322,0,598,303,38 | @정당
+box: 548,327,1340,381,-189,944,354,39 | Every party member came to the long meeting.
+box: 547,382,1041,423,-223,794,402,30 | 모든 정당의 당원들이 그 긴 회의에 왔다.
+box: 557,765,723,808,-303,640,786,38 | @틈, 차이
+box: 563,802,1391,868,-314,977,835,40 | Mind the gap between the train and the platform.
+box: 563,863,1042,910,-335,802,886,31 | 열차와 승강장 사이의 틈을 조심하세요.
+box: 560,908,890,966,-610,725,937,38 | 0age gap 나이 차이
+box: 566,1031,674,1067,0,620,1049,36 | 0정의
+box: 571,1061,1322,1130,-387,946,1095,40 | People in the town asked the king for justice.
+box: 572,1121,1048,1171,-421,810,1146,30 | 마을 사람들은 왕에게 정의를 요구했다.
+box: 563,1230,805,1283,-542,684,1256,40 | @범죄 Bsin
+box: 577,1271,1301,1336,-387,939,1303,37 | Stealing is a serious crime in every country.
+box: 577,1326,1111,1380,-432,844,1353,31 | 도둑질은 어느 나라에서나 중대한 범죄이다.
+box: 621,1350,1447,1431,-510,1034,1390,39 | commit a crime 범죄를 저지르다 Criminal O 범죄
+box: 581,1488,872,1542,-414,726,1515,42 | @살인 killing
+box: 584,1525,1286,1596,-485,935,1560,37 | The old book tells a story about a murder.
+box: 575,1576,1192,1641,-503,883,1608,34 | 그 오래된 책은 한 살인에 관한 이야기를 들려준다.
+box: 593,1633,956,1692,-582,774,1662,38 | @murderer 0 살인자
+box: 590,1755,736,1798,-345,663,1776,38 | @희생자
+box: 128,1953,596,2021,-644,362,1987,38 | 232 My Word Book 중등 실력
+box: 608,1777,1284,1856,-593,946,1816,39 | The dog was the only victim of the storm.
+box: 582,1841,1014,1901,-581,798,1871,35 | 그 개는 폭풍의 유일한 희생자였다.
+flat: vote = 투표, 투표하다 | party = 정당 | gap = 틈, 차이 | justice = 정의 | crime = 범죄 | murder = 살인 | victim = 희생자 | 

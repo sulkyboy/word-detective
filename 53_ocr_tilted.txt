@@ -1,0 +1,38 @@
+[48,168][408,256] TextView 글자 인식 시험
+[42,338][1038,409] TextView file test4.jpg exists=true
+[42,409][1038,467] TextView words 7 mode 번호+단어+뜻
+[42,467][1038,525] TextView feeling = 느낌, 기분
+[42,525][1038,583] TextView kindness = 친절, 다정함
+[42,583][1038,641] TextView pleased = 기쁜, 만족한
+[42,641][1038,699] TextView worried = 걱정하는
+[42,699][1038,757] TextView excited = 신이 난, 들뜬
+[42,757][1038,815] TextView cheer up = 기운을 내다, 격려하다
+[42,815][1038,873] TextView give up = 포기하다
+[42,873][1038,922] TextView raw: 우리 모둠은 서로의 기분을 잘 살피기로 했다.
+[42,922][1038,966] TextView raw: Advanced
+[42,966][1038,1015] TextView raw: B 4051 feeling  0느낌, 기분
+[42,1015][1038,1059] TextView raw: [f:lin]  My feeling about the long trip was very good
+[42,1059][1038,1108] TextView raw: 그긴 여행에 대한 내 느낌은 아주 좋았다.
+[42,1108][1038,1157] TextView raw: feel O 느끼다.
+[42,1157][1038,1206] TextView raw: 금4052 kindness  @친절, 다정함
+[42,1206][1038,1250] TextView raw: [káindnis]  Her kindness made everyone in the room sm
+[42,1250][1038,1299] TextView raw: 그녀의 친절은 방 안의 모두를 웃게 했다.
+[42,1299][1038,1348] TextView raw: H 4053  pleased  기쁜, 만족한 (with)
+[42,1348][1038,1392] TextView raw: [pli:zd]  I was pleased with my new running shoes.
+[42,1392][1038,1441] TextView raw: 나는 새 운동화가 아주 마음에 들었다.
+[42,1441][1038,1490] TextView raw: pleasure 0 기쁨
+[42,1490][1038,1539] TextView raw: 금4054 Worried  0 걱정하는
+[42,1539][1038,1583] TextView raw: [wé:rid]  He was worried about the big test today.
+[42,1583][1038,1632] TextView raw: 그는 오늘 있을 큰 시험을 많이 걱정했다.
+[42,1632][1038,1681] TextView raw: 금 4055  excited  0 신이 난, 들뜬
+[42,1681][1038,1725] TextView raw: [iksáitid]  She was excited about the school picnic.
+[42,1725][1038,1774] TextView raw: 그녀는 학교 소풍 때문에 들떠 있었다.
+[42,1774][1038,1823] TextView raw: excitement @ 흥분
+[42,1823][1038,1867] TextView raw: Idioms
+[42,1867][1038,1916] TextView raw: 므 4056 cheer up  기운을 내다, 격려하다
+[42,1916][1038,1960] TextView raw: Cheer up! You can try it again tomorrow.
+[42,1960][1038,2009] TextView raw: 기운 내! 내일 다시 해 볼 수 있어.
+[42,2009][1038,2058] TextView raw: 금4057  give up  포기하다
+[42,2058][1038,2102] TextView raw: Never give up before you reach the end.
+[42,2102][1038,2151] TextView raw: 끝에 닿기 전에는 절대 포기하지 미라.
+[42,2151][1038,2200] TextView raw: 218 My Word Book 중등 실력
